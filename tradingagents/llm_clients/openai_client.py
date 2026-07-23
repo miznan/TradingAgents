@@ -55,6 +55,10 @@ class LocalCompatibleChatOpenAI(NormalizedChatOpenAI):
     """OpenAI-compatible client for arbitrary local servers (LM Studio, vLLM,
     llama.cpp via the generic ``openai_compatible`` provider).
 
+    Also used for the ``openai`` provider when it is pointed at a custom
+    base_url, since that endpoint is a local server or relay too — see
+    ``_serves_user_supplied_endpoint``.
+
     Their tool-calling support varies, and many reject the object-form
     ``tool_choice`` langchain sends for function-calling structured output. Bind
     the schema as a tool but don't force tool_choice, so structured output works
@@ -254,6 +258,19 @@ def _is_native_openai_base_url(base_url: str | None) -> bool:
     return host == "api.openai.com" or host.endswith(".openai.com")
 
 
+def _serves_user_supplied_endpoint(spec: "ProviderSpec", base_url: str | None) -> bool:
+    """True when the resolved endpoint is a local server or relay, not a vendor.
+
+    Providers that ship their own endpoint (deepseek, groq, xai, ...) are known
+    quantities: their model IDs are real and the capability table is
+    authoritative. Providers without a default endpoint (``openai``,
+    ``openai_compatible``) take whatever URL the user supplies, so a non-OpenAI
+    URL there means the model ID is just the server's label and no capability
+    entry can vouch for its tool-calling behaviour.
+    """
+    return spec.base_url is None and not _is_native_openai_base_url(base_url)
+
+
 class OpenAIClient(BaseLLMClient):
     """Client for OpenAI, Ollama, OpenRouter, and xAI providers.
 
@@ -288,6 +305,13 @@ class OpenAIClient(BaseLLMClient):
             # OLLAMA_BASE_URL) > provider default. None means use the SDK default.
             env_base_url = os.environ.get(spec.base_url_env) if spec.base_url_env else None
             base_url = self.base_url or env_base_url or spec.base_url
+            # The OpenAI SDK honours OPENAI_BASE_URL on its own, so it redirects
+            # the client even though it never reaches llm_kwargs. Capability
+            # decisions below have to see it or they judge a local server by
+            # OpenAI's rules.
+            effective_base_url = base_url or (
+                os.environ.get("OPENAI_BASE_URL") if spec.base_url is None else None
+            )
             if spec.require_base_url and not base_url:
                 raise ValueError(
                     f"Provider '{self.provider}' requires a base_url. Set it via "
@@ -316,8 +340,14 @@ class OpenAIClient(BaseLLMClient):
             # The Responses API only exists on native OpenAI; if the user points
             # the openai provider at a custom base_url (proxy/gateway/local), it
             # only speaks Chat Completions, so keep Responses off there (#1024).
-            if spec.use_responses_api and _is_native_openai_base_url(base_url):
+            if spec.use_responses_api and _is_native_openai_base_url(effective_base_url):
                 llm_kwargs["use_responses_api"] = True
+
+            # A user-supplied endpoint is a local server or relay whatever the
+            # provider name says, so it gets the client that tolerates their
+            # varying tool-calling support (#1057).
+            if _serves_user_supplied_endpoint(spec, effective_base_url):
+                chat_cls = LocalCompatibleChatOpenAI
         elif self.base_url:
             llm_kwargs["base_url"] = self.base_url
 

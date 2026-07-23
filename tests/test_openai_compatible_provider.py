@@ -98,3 +98,74 @@ def test_structured_output_suppresses_object_tool_choice(monkeypatch):
     assert out == "BOUND"
     assert captured["method"] == "function_calling"
     assert captured["tool_choice"] is None  # not the object form
+
+
+def _capture_structured_kwargs(monkeypatch):
+    """Intercept langchain's binding so the outgoing kwargs can be asserted."""
+    from langchain_openai import ChatOpenAI
+
+    captured = {}
+    monkeypatch.setattr(
+        ChatOpenAI,
+        "with_structured_output",
+        lambda self, schema, method=None, **kw: captured.update({"method": method, **kw}) or "BOUND",
+    )
+    return captured
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("via_env", [False, True])
+def test_openai_provider_pointed_at_local_server_suppresses_tool_choice(monkeypatch, via_env):
+    """Pointing the `openai` provider at a local server must behave like the
+    generic one: the model ID is the server's label, so the capability table
+    cannot vouch for it and LM Studio rejects the object-form tool_choice.
+
+    OPENAI_BASE_URL counts — the SDK honours it even though it never reaches
+    llm_kwargs, so capability decisions have to read it too.
+    """
+    from pydantic import BaseModel
+
+    class Schema(BaseModel):
+        x: int
+
+    captured = _capture_structured_kwargs(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    base_url = "http://localhost:1234/v1"
+    if via_env:
+        monkeypatch.setenv("OPENAI_BASE_URL", base_url)
+        client = create_llm_client(provider="openai", model="local-model")
+    else:
+        monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+        client = create_llm_client(provider="openai", model="local-model", base_url=base_url)
+
+    llm = client.get_llm()
+
+    assert type(llm).__name__ == "LocalCompatibleChatOpenAI"
+    assert llm.with_structured_output(Schema) == "BOUND"
+    assert captured["tool_choice"] is None
+    # Local servers speak Chat Completions only (#1024).
+    assert getattr(llm, "use_responses_api", False) in (False, None)
+
+
+@pytest.mark.unit
+def test_native_openai_leaves_tool_choice_alone(monkeypatch):
+    """The suppression must stay scoped to non-OpenAI endpoints.
+
+    Against native OpenAI nothing is overridden, so ``tool_choice`` is absent
+    from the forwarded kwargs and langchain applies its own object form. That is
+    a different outcome from the explicit ``None`` used to suppress it — hence
+    asserting absence rather than a value.
+    """
+    from pydantic import BaseModel
+
+    class Schema(BaseModel):
+        x: int
+
+    captured = _capture_structured_kwargs(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+
+    llm = create_llm_client(provider="openai", model="gpt-4.1").get_llm()
+
+    assert llm.with_structured_output(Schema) == "BOUND"
+    assert "tool_choice" not in captured

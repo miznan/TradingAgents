@@ -15,9 +15,19 @@ from datetime import datetime, timezone
 
 import requests
 
+from .stockstats_utils import is_historical_date
+
 logger = logging.getLogger(__name__)
 
 GAMMA_BASE = "https://gamma-api.polymarket.com"
+
+_STALE_MARKETS_NOTE = (
+    "Prediction-market data is not available for {curr_date}. Polymarket serves "
+    "only markets that are open right now, and their prices reflect information "
+    "that did not exist on {curr_date} — using them would be look-ahead bias. "
+    "Proceed without a prediction-market signal for '{topic}', and rely on the "
+    "as-of-date news, price, and macro tools instead."
+)
 
 # Network timeout (seconds), consistent with the other vendors.
 REQUEST_TIMEOUT = 30
@@ -65,12 +75,16 @@ def _is_forward_looking(market: dict, now: datetime) -> bool:
     )
 
 
-def get_prediction_markets(topic: str, limit: int | None = None) -> str:
+def get_prediction_markets(
+    topic: str, curr_date: str | None = None, limit: int | None = None
+) -> str:
     """Return live prediction-market probabilities for an event topic.
 
     Args:
         topic: Event keyword(s), e.g. "Fed rate cut", "recession 2026",
             "US election", or a sector/company event.
+        curr_date: Analysis date in YYYY-MM-DD. Gamma serves only live markets,
+            so a historical date returns the note below instead of data.
         limit: Max markets to return (ranked by traded volume); ``None`` uses
             DEFAULT_LIMIT.
 
@@ -94,6 +108,12 @@ def get_prediction_markets(topic: str, limit: int | None = None) -> str:
             "e.g. 'Fed rate cut', 'recession 2026', 'US election', or an event "
             "relevant to the instrument being analyzed."
         )
+
+    # Gamma has no point-in-time endpoint: every market it returns is priced now
+    # and resolves in the future, so serving it while replaying the past feeds
+    # the agent odds on events that had not happened yet on curr_date.
+    if is_historical_date(curr_date):
+        return _STALE_MARKETS_NOTE.format(curr_date=curr_date, topic=topic)
 
     try:
         data = _request("public-search", {"q": topic, "limit_per_type": 20})

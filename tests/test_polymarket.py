@@ -5,6 +5,7 @@ All API access is mocked, so these run without a network connection.
 """
 import copy
 import unittest
+from datetime import datetime, timedelta
 from unittest import mock
 
 import pytest
@@ -113,6 +114,51 @@ class PolymarketEmptyTopicTests(unittest.TestCase):
 
 
 @pytest.mark.unit
+class PolymarketHistoricalDateTests(unittest.TestCase):
+    """Gamma prices every market on today's information and has no point-in-time
+    endpoint, so replaying a past date must not receive live odds."""
+
+    def test_historical_date_never_reaches_the_api(self):
+        with mock.patch.object(polymarket, "_request") as request:
+            out = polymarket.get_prediction_markets("Fed rate cut", "2024-11-01")
+        request.assert_not_called()
+        self.assertIn("not available for 2024-11-01", out)
+        self.assertIn("look-ahead", out)
+        self.assertIn("Fed rate cut", out)
+
+    def test_today_and_future_dates_still_query_live_markets(self):
+        today = datetime.now().strftime("%Y-%m-%d")
+        future = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d")
+        for curr_date in (today, future, None, ""):
+            with self.subTest(curr_date=curr_date):
+                with mock.patch.object(
+                    polymarket, "_request", return_value=_SEARCH
+                ) as request:
+                    out = polymarket.get_prediction_markets("Fed rate cut", curr_date)
+                request.assert_called_once()
+                self.assertIn("Open big?", out)
+
+    def test_empty_topic_is_reported_before_the_date_check(self):
+        # Both guards short-circuit; the caller's own mistake is the more
+        # actionable message, so it must not be masked by the date note.
+        out = polymarket.get_prediction_markets("", "2024-11-01")
+        self.assertIn("No topic supplied", out)
+
+    def test_tool_passes_the_date_through_to_the_vendor(self):
+        from tradingagents.agents.utils import prediction_markets_tools
+
+        with mock.patch.object(
+            prediction_markets_tools, "route_to_vendor", return_value="OK"
+        ) as route:
+            prediction_markets_tools.get_prediction_markets.invoke(
+                {"topic": "recession", "curr_date": "2024-11-01", "limit": 3}
+            )
+        route.assert_called_once_with(
+            "get_prediction_markets", "recession", "2024-11-01", 3
+        )
+
+
+@pytest.mark.unit
 class PolymarketResilienceTests(unittest.TestCase):
     def test_network_error_degrades_gracefully(self):
         # An external-service hiccup must not raise into the analyst.
@@ -143,7 +189,9 @@ class PolymarketRoutingTests(unittest.TestCase):
             {"get_prediction_markets": {"polymarket": lambda *a, **k: "POLY_OK"}},
             clear=False,
         ):
-            out = interface.route_to_vendor("get_prediction_markets", "fed", 5)
+            out = interface.route_to_vendor(
+                "get_prediction_markets", "fed", "2026-07-24", 5
+            )
         self.assertEqual(out, "POLY_OK")
 
 

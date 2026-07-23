@@ -91,6 +91,28 @@ class PolymarketFormatTests(unittest.TestCase):
 
 
 @pytest.mark.unit
+class PolymarketEmptyTopicTests(unittest.TestCase):
+    """Gamma 422s on an empty ``q``; an agent that omits the topic must be told
+    to retry with one rather than that the vendor is down."""
+
+    def test_empty_topic_never_reaches_the_api(self):
+        for topic in ("", "   ", None):
+            with self.subTest(topic=topic):
+                with mock.patch.object(polymarket, "_request") as request:
+                    out = polymarket.get_prediction_markets(topic)
+                request.assert_not_called()
+                self.assertIn("No topic supplied", out)
+                self.assertNotIn("unavailable", out.lower())
+
+    def test_topic_is_stripped_before_search(self):
+        with mock.patch.object(
+            polymarket, "_request", return_value={"events": []}
+        ) as request:
+            polymarket.get_prediction_markets("  Fed rate cut  ")
+        self.assertEqual(request.call_args.args[1]["q"], "Fed rate cut")
+
+
+@pytest.mark.unit
 class PolymarketResilienceTests(unittest.TestCase):
     def test_network_error_degrades_gracefully(self):
         # An external-service hiccup must not raise into the analyst.

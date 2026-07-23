@@ -82,6 +82,19 @@ def get_prediction_markets(topic: str, limit: int | None = None) -> str:
     if limit is None:
         limit = DEFAULT_LIMIT
 
+    # Gamma 422s on an empty ``q`` and matches nothing useful on whitespace, so
+    # an omitted topic has to be reported as the caller's mistake — routing it
+    # through the network-error path below tells the agent Polymarket is down
+    # and it stops asking.
+    topic = (topic or "").strip()
+    if not topic:
+        return (
+            "No topic supplied, so no prediction market could be looked up. "
+            "Call get_prediction_markets again with an explicit event keyword, "
+            "e.g. 'Fed rate cut', 'recession 2026', 'US election', or an event "
+            "relevant to the instrument being analyzed."
+        )
+
     try:
         data = _request("public-search", {"q": topic, "limit_per_type": 20})
     except requests.RequestException as e:

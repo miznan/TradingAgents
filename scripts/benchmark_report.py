@@ -18,24 +18,19 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-# Runs captured before run_local.py printed a header line: the model cannot be
-# recovered from the log itself, so it is recorded here and shown as inferred.
-# The fixes were developed on separate branches cut from main, so a run on the
-# tool_choice branch still leaks look-ahead data and vice versa -- the stage
-# labels below say which fix was present, and the metrics corroborate them.
-LEGACY_RUNS: dict[str, dict[str, str]] = {
-    "run_agentic.log": {"model": "gemma-4-12b-agentic", "stage": "no fixes"},
-    "run_agentic2.log": {"model": "gemma-4-12b-agentic", "stage": "no fixes"},
-    "run_ornith9b.log": {"model": "ornith-1.0-9b", "stage": "no fixes"},
-    "run_ornith_fixed.log": {"model": "ornith-1.0-9b", "stage": "look-ahead fix only"},
-    "run_toolchoice.log": {"model": "ornith-1.0-9b", "stage": "tool_choice fix only"},
-}
-
-# Runs whose log carries a header but whose branch state is still worth naming.
-STAGE_BY_FILE: dict[str, str] = {
-    "run_dev.log": "all fixes",
-    "run_35b.log": "all fixes",
-}
+# Superseded runs, excluded from the dashboard. The first five predate the fixes
+# (no-fix or single-fix branches cut from main); the last two ran on the fixed
+# branch but before the FRED key and the second look-ahead channel landed, and
+# have since been re-run clean. The board shows only fully-fixed runs.
+EXCLUDE: frozenset[str] = frozenset({
+    "run_agentic.log",
+    "run_agentic2.log",
+    "run_ornith9b.log",
+    "run_ornith_fixed.log",
+    "run_toolchoice.log",
+    "run_dev.log",
+    "run_35b.log",
+})
 
 # The five-tier rating run_local.py prints as its last line (see
 # tradingagents/agents/utils/rating.py). Its presence is what proves the
@@ -114,7 +109,6 @@ def parse_run(path: Path) -> Run:
     lines = text.splitlines()
 
     header = HEADER_RE.search(text)
-    legacy = LEGACY_RUNS.get(path.name, {})
     # The authoritative call is the LAST proposal (Portfolio Manager); an
     # upstream analyst may emit the prefix early, so .search's first hit is wrong.
     proposals = PROPOSAL_RE.findall(text)
@@ -125,7 +119,7 @@ def parse_run(path: Path) -> Run:
     rating = tail if tail in RATINGS else "-"
 
     notes: list[str] = []
-    if not header and not legacy:
+    if not header:
         notes.append("model not identifiable from log")
 
     recursion = RECURSION_MARKER in text
@@ -145,8 +139,8 @@ def parse_run(path: Path) -> Run:
     return Run(
         path=path,
         provider=header.group("provider") if header else "openai (local)",
-        model=header.group("model") if header else legacy.get("model", path.stem),
-        stage=STAGE_BY_FILE.get(path.name, legacy.get("stage", "all fixes")),
+        model=header.group("model") if header else path.stem,
+        stage="all fixes",
         inferred=not header,
         completed=rating != "-",
         decision=proposals[-1].upper() if proposals else "-",
@@ -179,6 +173,64 @@ def _count_cell(value: int) -> str:
     return f'<td class="num hit">{value}</td>'
 
 
+def _short_model(model: str) -> str:
+    """Drop the vendor namespace so chips and bar labels stay legible."""
+    return model.split("/")[-1]
+
+
+# The three terminal calls, in bull-to-bear order so the spread reads left-to-
+# right. HOLD carries the neutral tone; BUY/SELL carry the semantic pass/fail.
+DECISIONS = (("BUY", "Buy", "buy"), ("HOLD", "Hold", "hold"), ("SELL", "Sell", "sell"))
+
+
+def _decision_spread(clean: list[Run]) -> str:
+    """Group the clean runs' calls into Buy / Hold / Sell columns of chips.
+
+    This is the headline: once the leaks are closed, models that were forced
+    into agreement by shared contaminated inputs visibly disagree.
+    """
+    cols = []
+    for key, label, kind in DECISIONS:
+        models = [_short_model(r.model) for r in clean if r.decision == key]
+        chips = "".join(f'<span class="chip">{html.escape(m)}</span>' for m in models)
+        cols.append(
+            f'<div class="col {kind}">'
+            f'<div class="col-head">{len(models)}<span>{label}</span></div>'
+            f'<div class="chips">{chips or "<span class=chip-none>&mdash;</span>"}</div>'
+            "</div>"
+        )
+    return f'<div class="spread">{"".join(cols)}</div>'
+
+
+def _reliability_bars(completed: list[Run]) -> str:
+    """One bar per finished run: total protocol + leak events, clean reads full.
+
+    A clean run has nothing to plot, so it shows a full quiet-teal track; a
+    run with issues shows a rust bar scaled against the worst run on the board.
+    """
+    scored = sorted(
+        (
+            (r.model, r.fallbacks + r.tool_choice_errors + r.quote_leaks + r.market_leaks)
+            for r in completed
+        ),
+        key=lambda mn: (-mn[1], mn[0]),
+    )
+    worst = max((n for _, n in scored), default=0) or 1
+    rows = []
+    for model, n in scored:
+        if n == 0:
+            fill = '<div class="fill clean" style="width:100%"></div>'
+            value = '<span class="bar-val clean">clean</span>'
+        else:
+            fill = f'<div class="fill" style="width:{max(n / worst * 100, 8):.0f}%"></div>'
+            value = f'<span class="bar-val">{n}</span>'
+        rows.append(
+            f'<div class="bar-row"><span class="bar-label">{html.escape(_short_model(model))}</span>'
+            f'<div class="track">{fill}</div>{value}</div>'
+        )
+    return f'<div class="bars">{"".join(rows)}</div>'
+
+
 def render_html(runs: list[Run]) -> str:
     rows = []
     for run in sorted(runs, key=lambda r: r.when):
@@ -205,9 +257,12 @@ def render_html(runs: list[Run]) -> str:
         )
 
     clean = [r for r in runs if r.clean]
+    completed = [r for r in runs if r.completed]
     leaked = sum(r.quote_leaks + r.market_leaks for r in runs)
     generated = datetime.now().strftime("%Y-%m-%d %H:%M")
     scope = sorted({f"{r.ticker} @ {r.date}" for r in runs})
+    spread_chart = _decision_spread(clean)
+    reliability_chart = _reliability_bars(completed)
 
     return f"""<title>TradingAgents model benchmark</title>
 <style>
@@ -278,6 +333,47 @@ def render_html(runs: list[Run]) -> str:
   .stat span {{ font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: var(--faint); }}
   .stat.flag b {{ color: var(--fail); }}
 
+  .findings {{ display: grid; gap: 1rem; grid-template-columns: 1.35fr 1fr; align-items: start; }}
+  @media (max-width: 54rem) {{ .findings {{ grid-template-columns: 1fr; }} }}
+  .card {{ background: var(--panel); border: 1px solid var(--rule); border-radius: .5rem;
+           padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: .85rem; }}
+  .card h2 {{ margin: 0; font: 600 .72rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+              letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }}
+  .card .cap {{ margin: 0; font-size: .8rem; line-height: 1.5; color: var(--muted); }}
+
+  .spread {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; margin-top: .1rem; }}
+  .col {{ display: flex; flex-direction: column; gap: .5rem; padding-top: .55rem;
+          border-top: 2px solid var(--rule); }}
+  .col.buy {{ border-color: var(--pass); }}
+  .col.sell {{ border-color: var(--fail); }}
+  .col.hold {{ border-color: var(--faint); }}
+  .col-head {{ display: flex; flex-direction: column; gap: .05rem;
+               font: 600 1.6rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+               font-variant-numeric: tabular-nums; }}
+  .col.buy .col-head {{ color: var(--pass); }}
+  .col.sell .col-head {{ color: var(--fail); }}
+  .col.hold .col-head {{ color: var(--muted); }}
+  .col-head span {{ font: 600 .62rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+                    letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }}
+  .chips {{ display: flex; flex-direction: column; gap: .3rem; }}
+  .chip {{ font: .71rem/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--ink);
+           background: color-mix(in srgb, var(--accent) 9%, transparent);
+           border: 1px solid var(--rule); border-radius: .25rem; padding: .12rem .4rem;
+           word-break: break-word; }}
+  .chip-none {{ color: var(--faint); font: .8rem/1 ui-monospace, Consolas, monospace; }}
+
+  .bars {{ display: flex; flex-direction: column; gap: .55rem; margin-top: .1rem; }}
+  .bar-row {{ display: grid; grid-template-columns: minmax(0, 8.5rem) 1fr auto; align-items: center;
+              gap: .6rem; }}
+  .bar-label {{ font: .72rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted);
+                text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+  .track {{ height: .5rem; background: var(--rule); border-radius: 99px; overflow: hidden; }}
+  .fill {{ height: 100%; background: var(--fail); border-radius: 99px; }}
+  .fill.clean {{ background: color-mix(in srgb, var(--pass) 32%, transparent); }}
+  .bar-val {{ font: .72rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+              font-variant-numeric: tabular-nums; color: var(--fail); min-width: 2.6rem; text-align: right; }}
+  .bar-val.clean {{ color: var(--pass); }}
+
   .scroll {{ overflow-x: auto; background: var(--panel); border: 1px solid var(--rule); border-radius: .5rem; }}
   table {{ border-collapse: collapse; width: 100%; min-width: 58rem; }}
   caption {{ text-align: left; padding: .9rem 1.1rem .2rem; color: var(--muted); font-size: .85rem; }}
@@ -344,6 +440,21 @@ def render_html(runs: list[Run]) -> str:
       <b>{leaked}</b><span>leaked values</span></div>
   </div>
 
+  <div class="findings">
+    <section class="card wide">
+      <h2>The call, once inputs are clean</h2>
+      <p class="cap">Where the {len(clean)} fully clean runs landed. Identical inputs &mdash; the spread
+         is disagreement, not noise, and a clean run is well-behaved, not necessarily right.</p>
+      {spread_chart}
+    </section>
+    <section class="card">
+      <h2>Protocol failures per run</h2>
+      <p class="cap">Fallbacks, tool_choice rejections and leaked values, summed. Shorter is better;
+         a full teal bar is a spotless run.</p>
+      {reliability_chart}
+    </section>
+  </div>
+
   <div class="scroll">
     <table>
       <caption>Failure columns count events in the run log; zero is the good outcome, so any
@@ -375,14 +486,14 @@ def render_html(runs: list[Run]) -> str:
        range, the 200-day average &mdash; that describe today rather than the analysis date.
        <strong>Market leaks</strong> are prediction markets resolving after the analysis date:
        Polymarket serves only open markets, so a backtest was being priced on events that had not
-       happened yet. Both are suppressed on historical dates now; non-zero rows predate the fix.</p>
+       happened yet. Both are suppressed on historical dates now, so every run here reads zero.</p>
     <p>A model scoring zero everywhere is <em>well-behaved</em>, not <em>right</em>. Agreement between
        models is not corroboration either &mdash; they are reasoning over identical data. Judging the
        calls themselves needs dates that resolved badly, and reading the transcripts.</p>
   </div>
 
-  <footer>Generated {generated} &middot; {len(runs)} logs &middot; earlier runs predate the
-    look-ahead and tool_choice fixes, marked per row.</footer>
+  <footer>Generated {generated} &middot; {len(runs)} runs on the fully-fixed pipeline &middot;
+    superseded and pre-fix runs excluded.</footer>
 </main>
 """
 
@@ -394,7 +505,7 @@ def main() -> int:
     parser.add_argument("--glob", default="*.log", help="Log filename pattern")
     args = parser.parse_args()
 
-    paths = sorted(args.log_dir.glob(args.glob))
+    paths = [p for p in sorted(args.log_dir.glob(args.glob)) if p.name not in EXCLUDE]
     if not paths:
         print(f"no logs matching {args.glob} in {args.log_dir}", file=sys.stderr)
         return 1

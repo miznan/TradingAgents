@@ -237,7 +237,10 @@ def render_html(runs: list[Run]) -> str:
         model = html.escape(run.model)
         if run.inferred:
             model += ' <span class="inferred" title="not in the log; recorded by hand">inferred</span>'
-        decision_kind = {"BUY": "buy", "SELL": "sell", "HOLD": "hold"}.get(run.decision, "none")
+        # A run that never finished may still contain a mid-loop proposal; it
+        # did not actually decide, so show a dash rather than that stray call.
+        decision = run.decision if run.completed else "-"
+        decision_kind = {"BUY": "buy", "SELL": "sell", "HOLD": "hold"}.get(decision, "none")
         notes = html.escape("; ".join(run.notes)) if run.notes else ""
         rows.append(
             f'<tr{" class=clean" if run.clean else ""}>'
@@ -246,7 +249,7 @@ def render_html(runs: list[Run]) -> str:
             f"<td>{_status_pill(run)}</td>"
             f'<td><span class="rating {run.rating.lower() if run.completed else "none"}">'
             f"{html.escape(run.rating)}</span></td>"
-            f'<td class="prop {decision_kind}">{html.escape(run.decision)}</td>'
+            f'<td class="prop {decision_kind}">{html.escape(decision)}</td>'
             f"{_count_cell(run.fallbacks)}"
             f"{_count_cell(run.tool_choice_errors)}"
             f"{_count_cell(run.quote_leaks)}"

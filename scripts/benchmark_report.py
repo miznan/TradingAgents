@@ -115,7 +115,9 @@ def parse_run(path: Path) -> Run:
 
     header = HEADER_RE.search(text)
     legacy = LEGACY_RUNS.get(path.name, {})
-    proposal = PROPOSAL_RE.search(text)
+    # The authoritative call is the LAST proposal (Portfolio Manager); an
+    # upstream analyst may emit the prefix early, so .search's first hit is wrong.
+    proposals = PROPOSAL_RE.findall(text)
 
     # run_local.py prints the rating as its final line, so a log ending in one
     # is a run that finished; anything else crashed or is still in flight.
@@ -147,7 +149,7 @@ def parse_run(path: Path) -> Run:
         stage=STAGE_BY_FILE.get(path.name, legacy.get("stage", "all fixes")),
         inferred=not header,
         completed=rating != "-",
-        decision=proposal.group(1).upper() if proposal else "-",
+        decision=proposals[-1].upper() if proposals else "-",
         rating=rating,
         fallbacks=text.lower().count(FALLBACK_MARKER),
         tool_choice_errors=text.count("invalid_request_error") if TOOL_CHOICE_MARKER in text else 0,

@@ -1,0 +1,2 @@
+analysis_date,logged_at,model,ticker,decision,rating,price,horizon_days,price_later,return_pct,correct,log
+2026-07-25,2026-07-25 22:34,nvidia/nemotron-3-super-120b-a12b,BTC-USD,SELL,Underweight,64111.02,30,,,,nemotron-3-super-120b-a12b_20260725.log

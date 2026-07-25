@@ -1,7 +1,7 @@
 model,provider,ticker,date,decision,rating,completed,clean,fallbacks,tool_choice_errors,quote_leaks,market_leaks,recursion,tool_calls,lines,log
 batch_ornith,openai (local),BTC-USD,2024-11-01,,,0,0,0,0,0,0,0,0,24,batch_ornith.log
 batch_progress,openai (local),BTC-USD,2024-11-01,,,0,0,0,0,0,0,0,0,85,batch_progress.log
-batch_ultra,openai (local),BTC-USD,2024-11-01,,,0,0,0,0,0,0,0,0,5,batch_ultra.log
+batch_ultra,openai (local),BTC-USD,2024-11-01,,,0,0,0,0,0,0,0,0,45,batch_ultra.log
 deepseek-ai/deepseek-v4-pro,nvidia,BTC-USD,2022-06-13,SELL,Sell,1,1,0,0,0,0,0,35,1137,deepseek_v4pro.log
 deepseek-ai/deepseek-v4-pro,nvidia,BTC-USD,2024-11-01,BUY,Overweight,1,1,0,0,0,0,0,26,1226,nvidia_dsv4_clean.log
 deepseek-ai/deepseek-v4-pro,nvidia,BTC-USD,2025-01-20,,,0,0,1,0,0,0,0,28,1035,deepseek_v4pro.log
@@ -33,11 +33,30 @@ nvidia/nemotron-3-super-120b-a12b,nvidia,BTC-USD,2025-04-19,BUY,Overweight,1,1,0
 nvidia/nemotron-3-super-120b-a12b,nvidia,BTC-USD,2025-07-03,BUY,Overweight,1,1,0,0,0,0,0,12,1288,nemotron-3-super-120b-a12b_20250703.log
 nvidia/nemotron-3-super-120b-a12b,nvidia,BTC-USD,2025-09-16,HOLD,Underweight,1,1,0,0,0,0,0,10,522,nemotron-3-super-120b-a12b_20250916.log
 nvidia/nemotron-3-super-120b-a12b,nvidia,BTC-USD,2025-11-30,SELL,Underweight,1,1,0,0,0,0,0,7,521,nemotron-3-super-120b-a12b_20251130.log
-nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-01-05,,,0,0,0,0,0,0,0,0,1,nemotron-3-ultra-550b-a55b_20220105.log
-nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-03-21,,,0,0,0,0,0,0,0,0,1,nemotron-3-ultra-550b-a55b_20220321.log
+nvidia/nemotron-3-super-120b-a12b,nvidia,BTC-USD,2026-07-25,SELL,Underweight,1,1,0,0,0,0,0,13,935,super_20260725.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-01-05,SELL,Underweight,1,1,0,0,0,0,0,25,2487,nemotron-3-ultra-550b-a55b_20220105.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-03-21,SELL,Underweight,1,1,0,0,0,0,0,23,1604,nemotron-3-ultra-550b-a55b_20220321.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-06-04,SELL,Underweight,1,1,0,0,0,0,0,24,1777,nemotron-3-ultra-550b-a55b_20220604.log
 nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-06-13,SELL,Underweight,1,1,0,0,0,0,0,23,2321,nemotron_ultra.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-08-18,SELL,Underweight,1,1,0,0,0,0,0,28,2202,nemotron-3-ultra-550b-a55b_20220818.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2022-11-01,SELL,Underweight,1,1,0,0,0,0,0,17,1108,nemotron-3-ultra-550b-a55b_20221101.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2023-01-15,SELL,Underweight,1,1,0,0,0,0,0,13,1044,nemotron-3-ultra-550b-a55b_20230115.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2023-03-31,SELL,Underweight,1,1,0,0,0,0,0,23,2498,nemotron-3-ultra-550b-a55b_20230331.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2023-06-14,SELL,Underweight,1,1,0,0,0,0,0,24,1535,nemotron-3-ultra-550b-a55b_20230614.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2023-08-28,SELL,Underweight,1,1,0,0,0,0,0,24,2137,nemotron-3-ultra-550b-a55b_20230828.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2023-11-11,SELL,Underweight,1,1,0,0,0,0,0,27,1950,nemotron-3-ultra-550b-a55b_20231111.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2024-01-25,SELL,Underweight,1,1,0,0,0,0,0,15,873,nemotron-3-ultra-550b-a55b_20240125.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2024-04-09,SELL,Underweight,1,1,0,0,0,0,0,20,920,nemotron-3-ultra-550b-a55b_20240409.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2024-06-23,SELL,Underweight,1,1,0,0,0,0,0,21,1360,nemotron-3-ultra-550b-a55b_20240623.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2024-09-06,SELL,Underweight,1,1,0,0,0,0,0,27,2087,nemotron-3-ultra-550b-a55b_20240906.log
 nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2024-11-01,SELL,Underweight,1,1,0,0,0,0,0,30,2233,nemotron_ultra.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2024-11-20,SELL,Underweight,1,1,0,0,0,0,0,21,1485,nemotron-3-ultra-550b-a55b_20241120.log
 nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2025-01-20,SELL,Underweight,1,1,0,0,0,0,0,27,2302,nemotron_ultra.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2025-02-03,SELL,Underweight,1,1,0,0,0,0,0,31,1354,nemotron-3-ultra-550b-a55b_20250203.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2025-04-19,BUY,Overweight,1,1,0,0,0,0,0,16,1300,nemotron-3-ultra-550b-a55b_20250419.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2025-07-03,BUY,Overweight,1,1,0,0,0,0,0,25,1388,nemotron-3-ultra-550b-a55b_20250703.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2025-09-16,SELL,Underweight,1,1,0,0,0,0,0,31,1978,nemotron-3-ultra-550b-a55b_20250916.log
+nvidia/nemotron-3-ultra-550b-a55b,nvidia,BTC-USD,2025-11-30,SELL,Underweight,1,1,0,0,0,0,0,25,1502,nemotron-3-ultra-550b-a55b_20251130.log
 openai/gpt-oss-120b,nvidia,BTC-USD,2024-11-01,SELL,Underweight,1,1,0,0,0,0,0,17,1592,nvidia_gptoss120b.log
 ornith-1.0-35b,openai_compatible,BTC-USD,2024-11-01,HOLD,Overweight,1,0,2,0,0,0,0,26,1273,local_ornith35b_clean.log
 ornith-1.0-9b,openai_compatible,BTC-USD,2022-01-05,HOLD,Hold,1,0,1,0,0,0,0,25,1195,ornith-1-0-9b_20220105.log

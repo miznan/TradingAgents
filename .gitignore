@@ -224,3 +224,6 @@ reports/
 
 # Generated benchmark board; the durable record is benchmarks/runs.csv
 benchmark*.html
+
+# Live run transcripts; the ledger in benchmarks/ is the record
+logs/

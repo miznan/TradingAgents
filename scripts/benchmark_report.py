@@ -147,7 +147,14 @@ def parse_run(path: Path) -> Run:
             break
 
     analysis_date = header.group("date") if header else "2024-11-01"
-    market_leaks = sum(1 for d in RESOLVES_RE.findall(text) if d > analysis_date)
+
+    # Leak detection only means something for a backtest. On a live date the live
+    # quote and an open prediction market are the genuine information set, not
+    # contamination, so counting them would condemn every real-time run.
+    backtest = analysis_date < datetime.now().strftime("%Y-%m-%d")
+    market_leaks = (
+        sum(1 for d in RESOLVES_RE.findall(text) if d > analysis_date) if backtest else 0
+    )
     if market_leaks:
         notes.append(f"{market_leaks} prediction markets resolving after {analysis_date}")
 
@@ -162,7 +169,7 @@ def parse_run(path: Path) -> Run:
         rating=rating,
         fallbacks=text.lower().count(FALLBACK_MARKER),
         tool_choice_errors=text.count("invalid_request_error") if TOOL_CHOICE_MARKER in text else 0,
-        quote_leaks=len(QUOTE_LEAK_RE.findall(text)),
+        quote_leaks=len(QUOTE_LEAK_RE.findall(text)) if backtest else 0,
         market_leaks=market_leaks,
         recursion=recursion,
         tool_calls=len(TOOL_CALL_RE.findall(text)),

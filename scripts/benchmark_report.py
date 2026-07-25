@@ -46,7 +46,13 @@ PROPOSAL_RE = re.compile(r"FINAL TRANSACTION PROPOSAL:\s*\**\s*(BUY|SELL|HOLD)",
 # Look-ahead channel 1: yfinance's live quote snapshot -- the 200-day average,
 # 52-week range and market cap describe today rather than the analysed date.
 # These literals are the values that appeared for BTC-USD before the fix.
-QUOTE_LEAK_MARKERS = ("72,810", "72810", "126,198", "126198", "1.31T", "$1.31 trillion")
+# Matched with digit boundaries so an indicator value that merely contains the
+# digits (72810.327734375) is not counted as the leaked quote. A price keeps its
+# two decimals ($126,198.07), so a short fraction stays a match and a long one
+# -- which no quote ever carries -- does not.
+QUOTE_LEAK_RE = re.compile(
+    r"(?<![\d.,])(?:72,?810|126,?198)(?![\d,])(?!\.\d{3})|\$?\s?1\.31\s?(?:T\b|trillion)"
+)
 
 # Look-ahead channel 2: Polymarket serves only open markets, so every one it
 # returns resolves in the future. Any resolution date after the analysis date is
@@ -61,6 +67,9 @@ API_FAILURES = (
     ("invalid_api_key", "API key rejected"),
     ("AuthenticationError", "authentication failed"),
     ("RateLimitError", "rate limited"),
+    # A gateway timeout is the provider failing, not the model; without this note a
+    # 504 reads as a model that could not finish the pipeline.
+    ("Error code: 504", "provider gateway timeout (504)"),
 )
 
 FALLBACK_MARKER = "structured-output invocation failed"
@@ -147,7 +156,7 @@ def parse_run(path: Path) -> Run:
         rating=rating,
         fallbacks=text.lower().count(FALLBACK_MARKER),
         tool_choice_errors=text.count("invalid_request_error") if TOOL_CHOICE_MARKER in text else 0,
-        quote_leaks=sum(text.count(m) for m in QUOTE_LEAK_MARKERS),
+        quote_leaks=len(QUOTE_LEAK_RE.findall(text)),
         market_leaks=market_leaks,
         recursion=recursion,
         lines=len(lines),
@@ -200,6 +209,46 @@ def _decision_spread(clean: list[Run]) -> str:
             "</div>"
         )
     return f'<div class="spread">{"".join(cols)}</div>'
+
+
+def _regime_chart(runs: list[Run]) -> str:
+    """Plot each model's call per analysis date, one row per model.
+
+    The point of running the same panel on contrasting regimes: a model that
+    tracks the tape moves across the row, while one anchored to a trained prior
+    repeats itself no matter what the data says.
+    """
+    dates = sorted({r.date for r in runs})
+    by_model: dict[str, dict[str, str]] = {}
+    for run in runs:
+        if run.completed:
+            by_model.setdefault(_short_model(run.model), {})[run.date] = run.decision
+
+    # A model that ran on only one date has no trajectory to show.
+    tracked = sorted((m, d) for m, d in by_model.items() if len(d) > 1)
+    if not tracked:
+        return ""
+
+    head = "".join(f'<span class="rg-date">{html.escape(d)}</span>' for d in dates)
+    rows = []
+    for model, calls in tracked:
+        cells = []
+        for date in dates:
+            call = calls.get(date)
+            kind = {"BUY": "buy", "SELL": "sell", "HOLD": "hold"}.get(call or "", "none")
+            label = html.escape(call) if call else "&ndash;"
+            cells.append(f'<span class="rg-cell {kind}">{label}</span>')
+        moved = " moved" if len(set(calls.values())) > 1 else ""
+        rows.append(
+            f'<div class="rg-row{moved}"><span class="rg-model">{html.escape(model)}</span>'
+            f'{"".join(cells)}</div>'
+        )
+    style = f"--cols: {len(dates)}"
+    return (
+        f'<div class="regime" style="{style}">'
+        f'<div class="rg-row rg-head"><span class="rg-model"></span>{head}</div>'
+        f'{"".join(rows)}</div>'
+    )
 
 
 def _reliability_bars(completed: list[Run]) -> str:
@@ -266,6 +315,35 @@ def render_html(runs: list[Run]) -> str:
     scope = sorted({f"{r.ticker} @ {r.date}" for r in runs})
     spread_chart = _decision_spread(clean)
     reliability_chart = _reliability_bars(completed)
+    regime_chart = _regime_chart(runs)
+    dates = sorted({r.date for r in runs})
+    lede = (
+        "Every run analyses the same instrument on the same date, so nothing here measures "
+        "forecasting skill. What it measures is whether a model follows the protocol and stays "
+        "inside its information set."
+        if len(dates) == 1
+        else f"The same panel run across {len(dates)} market regimes on identical tooling. Within a "
+        "date the inputs are identical, so a disagreement is disagreement rather than noise; across "
+        "dates, a call that moves is a model reading the data rather than reciting a prior."
+    )
+    # Across several dates a single Buy/Hold/Sell tally is meaningless -- it would
+    # pool calls made on different data -- so the regime chart takes that slot.
+    lead_card = (
+        f"""<section class="card">
+      <h2>Same panel, different regimes</h2>
+      <p class="cap">Each model's terminal call per analysis date. A row that changes is a model
+         reading the data; one that repeats itself across a crash and a top is answering from a
+         prior. Bold labels moved. Models that ran a single date are omitted &mdash; no trajectory.</p>
+      {regime_chart}
+    </section>"""
+        if regime_chart
+        else f"""<section class="card">
+      <h2>The call, once inputs are clean</h2>
+      <p class="cap">Where the {len(clean)} fully clean runs landed. Identical inputs &mdash; the spread
+         is disagreement, not noise, and a clean run is well-behaved, not necessarily right.</p>
+      {spread_chart}
+    </section>"""
+    )
 
     return f"""<title>TradingAgents model benchmark</title>
 <style>
@@ -365,6 +443,24 @@ def render_html(runs: list[Run]) -> str:
            word-break: break-word; }}
   .chip-none {{ color: var(--faint); font: .8rem/1 ui-monospace, Consolas, monospace; }}
 
+  .regime {{ display: flex; flex-direction: column; gap: .3rem; margin-top: .1rem; }}
+  .rg-row {{ display: grid; grid-template-columns: minmax(0, 9.5rem) repeat(var(--cols), 1fr);
+             gap: .3rem; align-items: center; }}
+  .rg-model {{ font: .72rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted);
+               text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+               padding-right: .2rem; }}
+  .rg-row.moved .rg-model {{ color: var(--ink); font-weight: 600; }}
+  .rg-date {{ font: 600 .64rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+              letter-spacing: .06em; color: var(--faint); text-align: center; }}
+  .rg-cell {{ font: 600 .68rem/1.9 ui-monospace, SFMono-Regular, Consolas, monospace;
+              letter-spacing: .05em; text-align: center; border-radius: .25rem;
+              border: 1px solid var(--rule); color: var(--faint); }}
+  .rg-cell.buy {{ color: var(--pass); border-color: color-mix(in srgb, var(--pass) 45%, transparent);
+                  background: color-mix(in srgb, var(--pass) 13%, transparent); }}
+  .rg-cell.sell {{ color: var(--fail); border-color: color-mix(in srgb, var(--fail) 45%, transparent);
+                   background: color-mix(in srgb, var(--fail) 13%, transparent); }}
+  .rg-cell.hold {{ color: var(--muted); background: color-mix(in srgb, var(--faint) 12%, transparent); }}
+
   .bars {{ display: flex; flex-direction: column; gap: .55rem; margin-top: .1rem; }}
   .bar-row {{ display: grid; grid-template-columns: minmax(0, 8.5rem) 1fr auto; align-items: center;
               gap: .6rem; }}
@@ -430,9 +526,7 @@ def render_html(runs: list[Run]) -> str:
   <header>
     <div class="eyebrow">{html.escape(", ".join(scope))} &middot; identical inputs</div>
     <h1>Which models can actually run the pipeline</h1>
-    <p class="lede">Every run below analyses the same instrument on the same date, so nothing here
-       measures forecasting skill. What it measures is whether a model follows the protocol and
-       stays inside its information set.</p>
+    <p class="lede">{lede}</p>
   </header>
 
   <div class="strip">
@@ -444,12 +538,7 @@ def render_html(runs: list[Run]) -> str:
   </div>
 
   <div class="findings">
-    <section class="card wide">
-      <h2>The call, once inputs are clean</h2>
-      <p class="cap">Where the {len(clean)} fully clean runs landed. Identical inputs &mdash; the spread
-         is disagreement, not noise, and a clean run is well-behaved, not necessarily right.</p>
-      {spread_chart}
-    </section>
+    {lead_card}
     <section class="card">
       <h2>Protocol failures per run</h2>
       <p class="cap">Fallbacks, tool_choice rejections and leaked values, summed. Shorter is better;
@@ -503,12 +592,20 @@ def render_html(runs: list[Run]) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("log_dir", type=Path, help="Directory of captured run logs")
+    parser.add_argument(
+        "log_dir", type=Path, nargs="+",
+        help="Directories of captured run logs; pass several to compare analysis dates",
+    )
     parser.add_argument("-o", "--output", type=Path, default=Path("benchmark.html"))
     parser.add_argument("--glob", default="*.log", help="Log filename pattern")
     args = parser.parse_args()
 
-    paths = [p for p in sorted(args.log_dir.glob(args.glob)) if p.name not in EXCLUDE]
+    paths = [
+        p
+        for directory in args.log_dir
+        for p in sorted(directory.glob(args.glob))
+        if p.name not in EXCLUDE
+    ]
     if not paths:
         print(f"no logs matching {args.glob} in {args.log_dir}", file=sys.stderr)
         return 1

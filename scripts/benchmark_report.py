@@ -72,6 +72,10 @@ API_FAILURES = (
     ("Error code: 504", "provider gateway timeout (504)"),
 )
 
+# LangChain prints one indented "Args:" per tool invocation, so this counts the
+# individual calls rather than the "Tool Calls" headers, which batch them.
+TOOL_CALL_RE = re.compile(r"^\s+Args:", re.M)
+
 FALLBACK_MARKER = "structured-output invocation failed"
 TOOL_CHOICE_MARKER = "tool_choice"
 RECURSION_MARKER = "GraphRecursionError"
@@ -94,6 +98,7 @@ class Run:
     quote_leaks: int
     market_leaks: int
     recursion: bool
+    tool_calls: int
     lines: int
     ticker: str
     date: str
@@ -159,6 +164,7 @@ def parse_run(path: Path) -> Run:
         quote_leaks=len(QUOTE_LEAK_RE.findall(text)),
         market_leaks=market_leaks,
         recursion=recursion,
+        tool_calls=len(TOOL_CALL_RE.findall(text)),
         lines=len(lines),
         ticker=header.group("ticker") if header else "BTC-USD",
         date=analysis_date,
@@ -229,6 +235,10 @@ def _regime_chart(runs: list[Run]) -> str:
     if not tracked:
         return ""
 
+    # repeat() will not accept a var() count, so the track list is written out
+    # literally; a custom property here silently collapses the whole grid.
+    grid = f'style="grid-template-columns: minmax(0, 9.5rem) repeat({len(dates)}, 1fr)"'
+
     head = "".join(f'<span class="rg-date">{html.escape(d)}</span>' for d in dates)
     rows = []
     for model, calls in tracked:
@@ -239,16 +249,110 @@ def _regime_chart(runs: list[Run]) -> str:
             label = html.escape(call) if call else "&ndash;"
             cells.append(f'<span class="rg-cell {kind}">{label}</span>')
         moved = " moved" if len(set(calls.values())) > 1 else ""
+        verdict = "tracks data" if moved else "constant"
         rows.append(
-            f'<div class="rg-row{moved}"><span class="rg-model">{html.escape(model)}</span>'
-            f'{"".join(cells)}</div>'
+            f'<div class="rg-row{moved}" {grid}>'
+            f'<span class="rg-model" title="{html.escape(model)} &mdash; {verdict}">'
+            f"{html.escape(model)}</span>{''.join(cells)}</div>"
         )
-    style = f"--cols: {len(dates)}"
     return (
-        f'<div class="regime" style="{style}">'
-        f'<div class="rg-row rg-head"><span class="rg-model"></span>{head}</div>'
+        f'<div class="regime">'
+        f'<div class="rg-row rg-head" {grid}><span class="rg-model"></span>{head}</div>'
         f'{"".join(rows)}</div>'
     )
+
+
+def _responsiveness_chart(runs: list[Run]) -> str:
+    """Place each multi-date model by how much it moved against how it leaned.
+
+    A model pinned to the left edge returned the same call through a crash and a
+    top: its output does not depend on the input, which disqualifies it before
+    any question of profitability. Height is only which way it leaned.
+    """
+    calls_by_model: dict[str, dict[str, str]] = {}
+    for run in runs:
+        if run.completed and run.decision in {"BUY", "HOLD", "SELL"}:
+            calls_by_model.setdefault(_short_model(run.model), {})[run.date] = run.decision
+
+    plotted = sorted((m, c) for m, c in calls_by_model.items() if len(c) > 1)
+    if not plotted:
+        return ""
+
+    weight = {"BUY": 1.0, "HOLD": 0.0, "SELL": -1.0}
+    dots = []
+    for model, calls in plotted:
+        ordered = [calls[d] for d in sorted(calls)]
+        changes = sum(1 for a, b in zip(ordered, ordered[1:]) if a != b)
+        moved = changes / (len(ordered) - 1)
+        bias = sum(weight[c] for c in ordered) / len(ordered)
+        # Inset so a dot at either extreme still sits inside the plot frame.
+        left = 8 + moved * 84
+        bottom = 8 + (bias + 1) / 2 * 84
+        kind = "buy" if bias > 0.2 else "sell" if bias < -0.2 else "hold"
+        # Past the midline the label would run off the frame, so it flips inward.
+        side = " flip" if left > 55 else ""
+        dots.append(
+            f'<div class="dot {kind}" style="left:{left:.1f}%;bottom:{bottom:.1f}%" '
+            f'title="{html.escape(model)}: {" / ".join(ordered)}">'
+            f'<span class="dot-label{side}">{html.escape(model)}</span></div>'
+        )
+    return (
+        '<div class="quad">'
+        '<div class="quad-plot">'
+        '<div class="axis-x"></div><div class="axis-y"></div>'
+        f'{"".join(dots)}'
+        '<span class="qtick tl">bullish</span><span class="qtick bl">bearish</span>'
+        "</div>"
+        '<div class="quad-x"><span>never changed its call</span>'
+        "<span>changed every time</span></div>"
+        "</div>"
+    )
+
+
+def _fingerprints(runs: list[Run]) -> str:
+    """One card per model: its calls, how hard it worked, whether it stayed clean.
+
+    The run table repeats a model once per date without saying what separates it
+    from the next one; this collapses each model to the few numbers that differ.
+    """
+    by_model: dict[str, list[Run]] = {}
+    for run in runs:
+        by_model.setdefault(_short_model(run.model), []).append(run)
+
+    busiest = max((r.tool_calls for r in runs), default=0) or 1
+    cards = []
+    for model, model_runs in sorted(by_model.items()):
+        ordered = sorted(model_runs, key=lambda r: r.date)
+        calls = [r.decision if r.completed else "-" for r in ordered]
+        decided = [c for c in calls if c != "-"]
+        if len(decided) > 1:
+            tag, tag_kind = ("tracks data", "good") if len(set(decided)) > 1 else ("constant", "bad")
+        else:
+            tag, tag_kind = "single date", "quiet"
+
+        chips = "".join(
+            '<span class="fp-call {kind}" title="{date}">{label}</span>'.format(
+                kind={"BUY": "buy", "SELL": "sell", "HOLD": "hold"}.get(c, "none"),
+                date=html.escape(r.date),
+                label=html.escape(c) if c != "-" else "&ndash;",
+            )
+            for c, r in zip(calls, ordered)
+        )
+        tools = sum(r.tool_calls for r in ordered) / len(ordered)
+        clean = sum(1 for r in ordered if r.clean)
+        cards.append(
+            f'<article class="fp">'
+            f'<h3 title="{html.escape(model)}">{html.escape(model)}</h3>'
+            f'<div class="fp-calls">{chips}</div>'
+            f'<div class="fp-meter"><div class="fp-fill" '
+            f'style="width:{min(tools / busiest * 100, 100):.0f}%"></div></div>'
+            f'<div class="fp-foot"><span>{tools:.0f} tool calls</span>'
+            f'<span class="fp-tag {tag_kind}">{tag}</span></div>'
+            f'<div class="fp-foot"><span>{clean}/{len(ordered)} clean</span>'
+            f'<span>{sum(r.lines for r in ordered) // len(ordered):,} lines</span></div>'
+            "</article>"
+        )
+    return f'<div class="fps">{"".join(cards)}</div>'
 
 
 def _reliability_bars(completed: list[Run]) -> str:
@@ -316,6 +420,8 @@ def render_html(runs: list[Run]) -> str:
     spread_chart = _decision_spread(clean)
     reliability_chart = _reliability_bars(completed)
     regime_chart = _regime_chart(runs)
+    quadrant = _responsiveness_chart(runs)
+    fingerprints = _fingerprints(runs)
     dates = sorted({r.date for r in runs})
     lede = (
         "Every run analyses the same instrument on the same date, so nothing here measures "
@@ -326,10 +432,24 @@ def render_html(runs: list[Run]) -> str:
         "date the inputs are identical, so a disagreement is disagreement rather than noise; across "
         "dates, a call that moves is a model reading the data rather than reciting a prior."
     )
+    quadrant_card = (
+        f"""<section class="card">
+      <h2>Does the call depend on the data</h2>
+      <p class="cap">Horizontal is how often a model changed its call between regimes; vertical is
+         which way it leaned. Anything pinned to the left edge answered a crash and a top the same
+         way &mdash; its output does not depend on its input, whatever the reasoning says.</p>
+      {quadrant}
+    </section>"""
+        if quadrant
+        else ""
+    )
+    # With nothing beside it the lead card should span the grid rather than leave a hole.
+    lead_class = "card" if quadrant else "card wide"
+
     # Across several dates a single Buy/Hold/Sell tally is meaningless -- it would
     # pool calls made on different data -- so the regime chart takes that slot.
     lead_card = (
-        f"""<section class="card">
+        f"""<section class="{lead_class}">
       <h2>Same panel, different regimes</h2>
       <p class="cap">Each model's terminal call per analysis date. A row that changes is a model
          reading the data; one that repeats itself across a crash and a top is answering from a
@@ -337,7 +457,7 @@ def render_html(runs: list[Run]) -> str:
       {regime_chart}
     </section>"""
         if regime_chart
-        else f"""<section class="card">
+        else f"""<section class="{lead_class}">
       <h2>The call, once inputs are clean</h2>
       <p class="cap">Where the {len(clean)} fully clean runs landed. Identical inputs &mdash; the spread
          is disagreement, not noise, and a clean run is well-behaved, not necessarily right.</p>
@@ -415,6 +535,7 @@ def render_html(runs: list[Run]) -> str:
   .stat.flag b {{ color: var(--fail); }}
 
   .findings {{ display: grid; gap: 1rem; grid-template-columns: 1.35fr 1fr; align-items: start; }}
+  .card.wide {{ grid-column: 1 / -1; }}
   @media (max-width: 54rem) {{ .findings {{ grid-template-columns: 1fr; }} }}
   .card {{ background: var(--panel); border: 1px solid var(--rule); border-radius: .5rem;
            padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: .85rem; }}
@@ -444,8 +565,7 @@ def render_html(runs: list[Run]) -> str:
   .chip-none {{ color: var(--faint); font: .8rem/1 ui-monospace, Consolas, monospace; }}
 
   .regime {{ display: flex; flex-direction: column; gap: .3rem; margin-top: .1rem; }}
-  .rg-row {{ display: grid; grid-template-columns: minmax(0, 9.5rem) repeat(var(--cols), 1fr);
-             gap: .3rem; align-items: center; }}
+  .rg-row {{ display: grid; gap: .3rem; align-items: center; }}
   .rg-model {{ font: .72rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted);
                text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
                padding-right: .2rem; }}
@@ -460,6 +580,47 @@ def render_html(runs: list[Run]) -> str:
   .rg-cell.sell {{ color: var(--fail); border-color: color-mix(in srgb, var(--fail) 45%, transparent);
                    background: color-mix(in srgb, var(--fail) 13%, transparent); }}
   .rg-cell.hold {{ color: var(--muted); background: color-mix(in srgb, var(--faint) 12%, transparent); }}
+
+  .quad {{ margin-top: .2rem; }}
+  .quad-plot {{ position: relative; aspect-ratio: 1.25; border: 1px solid var(--rule);
+                border-radius: .4rem; background: color-mix(in srgb, var(--faint) 5%, transparent); }}
+  .axis-x {{ position: absolute; left: 0; right: 0; top: 50%; border-top: 1px dashed var(--rule); }}
+  .axis-y {{ position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1px dashed var(--rule); }}
+  .dot {{ position: absolute; width: .62rem; height: .62rem; border-radius: 50%;
+          transform: translate(-50%, 50%); background: var(--faint); }}
+  .dot.buy {{ background: var(--pass); }}
+  .dot.sell {{ background: var(--fail); }}
+  .dot.hold {{ background: var(--muted); }}
+  .dot-label {{ position: absolute; left: .85rem; top: -.35rem; max-width: 9rem; white-space: nowrap;
+                overflow: hidden; text-overflow: ellipsis;
+                font: .66rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--muted); }}
+  .dot-label.flip {{ left: auto; right: .85rem; text-align: right; }}
+  .qtick {{ position: absolute; font: 600 .6rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+            letter-spacing: .09em; text-transform: uppercase; color: var(--faint); }}
+  .qtick.tl {{ top: .45rem; left: .5rem; }}
+  .qtick.bl {{ bottom: .45rem; left: .5rem; }}
+  .quad-x {{ display: flex; justify-content: space-between; margin-top: .4rem;
+             font: 600 .6rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+             letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }}
+
+  .fps {{ display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }}
+  .fp {{ border: 1px solid var(--rule); border-radius: .4rem; padding: .6rem .7rem;
+         display: flex; flex-direction: column; gap: .45rem;
+         background: color-mix(in srgb, var(--faint) 4%, transparent); }}
+  .fp h3 {{ margin: 0; font: 600 .72rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+  .fp-calls {{ display: flex; gap: .25rem; }}
+  .fp-call {{ flex: 1; text-align: center; border-radius: .2rem; border: 1px solid var(--rule);
+              font: 600 .6rem/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--faint); }}
+  .fp-call.buy {{ color: var(--pass); background: color-mix(in srgb, var(--pass) 13%, transparent); }}
+  .fp-call.sell {{ color: var(--fail); background: color-mix(in srgb, var(--fail) 13%, transparent); }}
+  .fp-call.hold {{ color: var(--muted); background: color-mix(in srgb, var(--faint) 12%, transparent); }}
+  .fp-meter {{ height: .3rem; background: var(--rule); border-radius: 99px; overflow: hidden; }}
+  .fp-fill {{ height: 100%; background: color-mix(in srgb, var(--accent) 55%, transparent); }}
+  .fp-foot {{ display: flex; justify-content: space-between; gap: .4rem;
+              font: .65rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--faint); }}
+  .fp-tag.good {{ color: var(--pass); }}
+  .fp-tag.bad {{ color: var(--fail); }}
 
   .bars {{ display: flex; flex-direction: column; gap: .55rem; margin-top: .1rem; }}
   .bar-row {{ display: grid; grid-template-columns: minmax(0, 8.5rem) 1fr auto; align-items: center;
@@ -539,13 +700,23 @@ def render_html(runs: list[Run]) -> str:
 
   <div class="findings">
     {lead_card}
-    <section class="card">
+    {quadrant_card}
+  </div>
+
+  <section class="card">
+    <h2>What separates one model from the next</h2>
+    <p class="cap">Each model reduced to the handful of figures that actually differ: the call it
+       made per date, how many tool calls it issued to get there, and how often it finished
+       without a protocol failure. The bar is tool calls, scaled to the busiest run on the board.</p>
+    {fingerprints}
+  </section>
+
+  <section class="card">
       <h2>Protocol failures per run</h2>
       <p class="cap">Fallbacks, tool_choice rejections and leaked values, summed. Shorter is better;
          a full teal bar is a spotless run.</p>
       {reliability_chart}
-    </section>
-  </div>
+  </section>
 
   <div class="scroll">
     <table>

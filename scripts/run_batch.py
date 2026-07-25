@@ -40,6 +40,10 @@ RUN_TIMEOUT_SECONDS = 3 * 60 * 60
 
 _print_lock = threading.Lock()
 
+# venv layout differs by platform, and a wrong default here fails only at run
+# time, inside a scheduled job, where nobody sees the error.
+VENV_PYTHON = Path("venv/Scripts/python.exe") if os.name == "nt" else Path("venv/bin/python")
+
 
 def log(message: str) -> None:
     with _print_lock:
@@ -125,7 +129,7 @@ def main() -> int:
                         help="Repeatable, e.g. nvidia:qwen/qwen3-next-80b-a3b-instruct")
     parser.add_argument("--concurrency", type=int, default=3,
                         help="Concurrent hosted runs (default: 3); local always runs one at a time")
-    parser.add_argument("--python", type=Path, default=Path("venv/Scripts/python.exe"))
+    parser.add_argument("--python", type=Path, default=VENV_PYTHON)
     parser.add_argument("--dry-run", action="store_true", help="List the work and exit")
     args = parser.parse_args()
 

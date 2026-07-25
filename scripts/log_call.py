@@ -33,6 +33,10 @@ FIELDS = (
 
 DEFAULT_HORIZON = 30
 
+# venv layout differs by platform, and a wrong default here fails only at run
+# time, inside a scheduled job, where nobody sees the error.
+VENV_PYTHON = Path("venv/Scripts/python.exe") if os.name == "nt" else Path("venv/bin/python")
+
 
 def price_on(ticker: str, date: str) -> float | None:
     """Close for one date, or None when the market had no print that day."""
@@ -168,7 +172,7 @@ def main() -> int:
                         help=f"Days until the call is graded (default: {DEFAULT_HORIZON})")
     parser.add_argument("--out", type=Path, default=Path("benchmarks/paper_trades.csv"))
     parser.add_argument("--log-dir", type=Path, default=Path("logs/live"))
-    parser.add_argument("--python", type=Path, default=Path("venv/Scripts/python.exe"))
+    parser.add_argument("--python", type=Path, default=VENV_PYTHON)
     args = parser.parse_args()
 
     return mark(args) if args.mark else record(args)

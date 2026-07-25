@@ -105,7 +105,22 @@ def score(scored: list[Scored]) -> dict[str, object]:
         "mean_return": sum(s.strategy_return() for s in scored) / len(scored) if scored else 0.0,
         "hit_rate": sum(hits) / len(hits) if hits else None,
         "directional_calls": len(hits),
+        "hits": sum(hits),
     }
+
+
+def chance_of_hit_rate(hits: int, calls: int) -> float | None:
+    """Probability a coin flip would match or beat this many correct calls.
+
+    A hit rate above 50% invites the reading "it has an edge", which a small
+    sample cannot support: 12 of 17 looks strong and happens by luck roughly one
+    time in fourteen. Reported so the number is read against chance, not zero.
+    """
+    if not calls:
+        return None
+    from math import comb
+
+    return sum(comb(calls, k) for k in range(hits, calls + 1)) / 2**calls
 
 
 def _pct(value: float | None) -> str:
@@ -175,16 +190,21 @@ def main() -> int:
             own = buy_and_hold(prices, sorted({s.date for s in scored}), horizon)
             edge = summary["mean_return"] - own if own is not None else None
             rows.append(
-                (model, summary["n"], summary["trades"], summary["mean_return"],
-                 edge, summary["hit_rate"], summary["directional_calls"])
+                (model, summary["n"], summary["trades"], summary["mean_return"], edge,
+                 summary["hit_rate"], summary["hits"], summary["directional_calls"])
             )
 
         print(f"── {horizon}-day horizon ── buy & hold over all dates: {_pct(baseline)} per window")
-        print(f"{'model':44} {'n':>2} {'trades':>6} {'mean':>7} {'vs B&H':>7} {'hit':>6}")
-        for model, n, trades, mean, edge, hit, calls in sorted(rows, key=lambda r: -r[3]):
+        print(f"{'model':44} {'n':>2} {'trades':>6} {'mean':>7} {'vs B&H':>7} {'hit':>6}"
+              f"  {'directional calls':>18}")
+        for model, n, trades, mean, edge, hit, hits, calls in sorted(rows, key=lambda r: -r[3]):
             hit_text = "     -" if hit is None else f"{hit * 100:5.0f}%"
-            print(f"{model[:44]:44} {n:>2} {trades:>6} {_pct(mean)} {_pct(edge)} {hit_text}"
-                  f"  ({calls} directional)")
+            luck = chance_of_hit_rate(hits, calls)
+            # A hit rate a coin flip reproduces this easily is not evidence of skill.
+            verdict = "" if luck is None else (
+                f"  {hits}/{calls}, chance would do this {luck * 100:.0f}% of the time"
+            )
+            print(f"{model[:44]:44} {n:>2} {trades:>6} {_pct(mean)} {_pct(edge)} {hit_text}{verdict}")
         print()
 
     smallest = min(len(v) for v in by_model.values()) if by_model else 0

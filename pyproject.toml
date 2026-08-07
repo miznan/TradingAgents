@@ -44,6 +44,11 @@ dev = [
 bedrock = [
     "langchain-aws>=1.5.0",
 ]
+# Polymarket wallet-tracking pipeline (Postgres). Optional so the core
+# install stays DB-free: pip install "tradingagents[polymarket-db]".
+polymarket-db = [
+    "psycopg[binary]>=3.2",
+]
 
 [project.scripts]
 tradingagents = "cli.main:app"

@@ -25,6 +25,9 @@ _ENV_OVERRIDES = {
     "TRADINGAGENTS_GOOGLE_THINKING_LEVEL":   "google_thinking_level",
     "TRADINGAGENTS_OPENAI_REASONING_EFFORT": "openai_reasoning_effort",
     "TRADINGAGENTS_ANTHROPIC_EFFORT":        "anthropic_effort",
+    # Polymarket wallet-tracking pipeline (deterministic layer, no agent graph
+    # involvement). None disables the pipeline entirely — it's opt-in.
+    "TRADINGAGENTS_POLYMARKET_DB_URL":       "polymarket_db_url",
 }
 
 
@@ -161,4 +164,9 @@ DEFAULT_CONFIG = _apply_env_overrides({
         ".SZ":  "399001.SZ",   # Shenzhen (SZSE Component)
         "":     "SPY",         # default for US-listed tickers (no suffix)
     },
+    # Polymarket wallet-tracking pipeline (db.py / ingest_trades.py). Postgres
+    # DSN, e.g. "postgresql://user:pass@host:5432/dbname". None = pipeline
+    # not configured; CLI entry points should fail fast rather than silently
+    # skip ingestion.
+    "polymarket_db_url": None,
 })

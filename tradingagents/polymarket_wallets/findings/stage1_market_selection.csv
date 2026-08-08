@@ -1,0 +1,105 @@
+condition_id,category,volume_usd,closed_time,question
+0x8bf1c1536ecb1c08fe13c6b71e8ab1f58bf3461c4cb79f5f1679f869a06aef86,politics,40497085.547722,2026-07-29 20:06:41+00:00,Will there be no change in Fed interest rates after the July 2026 meeting?
+0x4ede078cae84a5877ac32d7fb48811e5c23549a1904b7df06ff7935c6d79d831,politics,27994692.422441,2026-07-29 20:01:42+00:00,Will the Fed decrease interest rates by 25 bps after the July 2026 meeting?
+0x2a28cc33492516116690a20d290f9922acbe0ed367ff52a6082154474c7f2971,politics,27556966.68968,2026-07-29 20:01:42+00:00,Will the Fed increase interest rates by 50+ bps after the July 2026 meeting?
+0xb5c0abeecb5502e6e8d83155c27819174d8317af3c425c3afc5a8c45257a3793,politics,25890005.575899,2026-07-29 20:01:42+00:00,Will the Fed increase interest rates by 25 bps after the July 2026 meeting?
+0xb8e6d129a06d0ccb21d7b32eb529ea455eddba3cf29bfa097112202cbdf5bf21,politics,24291657.998471,2026-08-04 18:19:27+00:00,Strait of Hormuz traffic returns to normal by July 31?
+0x3d675f1c88099a57c12abca632cf926be1bf430125168321de06234e9930fe1a,politics,22015343.545755,2026-07-29 20:01:42+00:00,Will the Fed decrease interest rates by 50+ bps after the July 2026 meeting?
+0xa1b9197a70166b28f64766c468da80dbfced6e64efac9b80d87cac9c0e1540aa,politics,12461579.884953,2026-07-20 13:13:13+00:00,Will Volodymyr Zelenskyy be the next leader out before 2027?
+0xcacd424332319971356c757c025b45a4eb5643b919fb3bd2f84051afea599b13,politics,11792334.437211,2026-07-21 16:19:13+00:00,Strait of Hormuz traffic returns to normal by July 15?
+0xaffa29d449f3b5a46d933bc412f7ae823e9f5216257c8c6e5bd695a9e2c0392b,politics,9297722.05795501,2026-07-20 13:12:16+00:00,Will Mahmoud Abbas be the next leader out before 2027?
+0x84a45609bfdb644a15be71d679fbb4f115dea9109d9bac96e1bc049853e002f6,politics,9233752.66147501,2026-07-20 13:13:13+00:00,Will no listed leader be out before 2027?
+0x7162118722a6abe965c964e8c694ff0f232221d9bb2263bd92e5902633381893,politics,6273478.590045,2026-08-01 06:04:39+00:00,Kharg Island no longer under Iranian control by July 31?
+0x8c3334704624545380abd862f7199c52a918084cc7037c614d4d543d10d2c9a4,politics,6031056.630739,2026-07-20 13:12:16+00:00,Will Luiz Inácio Lula da Silva be the next leader out before 2027?
+0x2a598263abf5b0818a17d403d38193d11d64cbf08e3af4805ce08c23b3729670,politics,5244165.72838299,2026-07-20 13:13:13+00:00,Will Javier Milei be the next leader out before 2027?
+0xed2b27cf6f1dc265a4889b2b68be11b8cf85c40de0d755e1b88fd3299cc542a4,politics,4797407.268387,2026-07-20 13:13:13+00:00,Will Vladimir Putin be the next leader out before 2027?
+0xa922643c642c7d0a8541a60bbd70f11e97dc16b3dfb4cf98c46217f7bfa3e916,politics,4580833.020286,2026-07-20 13:12:16+00:00,Will Sébastien Lecornu be the next leader out before 2027?
+0x58180f4a69651f67c23ac92845721b2320cc0c76effeb5e79db5288d8d8e6b28,politics,4291891.014143,2026-07-30 02:41:08+00:00,US x Iran Effective Ceasefire by July 24?
+0x1cd1a66943b214de90027ce888621fc4e53f5c46351809e51dbad0635b7fe9b7,politics,4225415.171849,2026-07-20 13:16:42+00:00,Will Benjamin Netanyahu be the next leader out before 2027?
+0xba34d786cd7bfbd719aa77c705f27969aba84d6649dca9adb365aad8c255db7a,politics,4009713.171668,2026-07-30 00:31:12+00:00,US announces halt in Iran offensive operations by July 31?
+0xa6480903e54c68f2ee79cacb7861dfcc9b473e8b07d6dcaf2c9923034a5fb56f,politics,3394417.890313,2026-08-03 22:31:56+00:00,Israel x Iran ceasefire continues through July 31?
+0x636f780f794635820e8cafe81924ef2dd67622fc01b6b2e5e64e9cc99593a005,politics,3285719.479936,2026-08-01 06:06:29+00:00,Will Iran announce withdrawal from MOU negotiations by July 31?
+0xb12f5e328a7d9f7a26e0a074625ea775025104e673c776d575dab422a472ef59,politics,3278469.72729,2026-08-01 06:02:51+00:00,Israel closes its airspace by July 31?
+0x55118d53d1c381e96f9d9c47cd11db5f1987449f9a69aec43eef49ff99276f52,politics,3223952.570742,2026-07-20 13:13:13+00:00,Will Donald Trump be the next leader out before 2027?
+0x93796dea2fe5dfc8da1a942448e6ab767d9bb3464a96ea3a527dfed0ef7bd958,politics,2959160.8246,2026-08-05 22:33:11+00:00,Israel x Iran ceasefire continues through August 2?
+0x6c486242e79252cc0bb57163a3b8d95e3b9538ea6a1de2e91848beeb5c6ad986,politics,2765135.58310301,2026-07-16 06:02:58+00:00,Iran full airspace closure by July 15?
+0xcfa8fd6341f3489fabeb6c57aa9c14ab22571a31fb9b3198b0ba0463cefc8509,politics,2750665.686937,2026-08-01 06:06:21+00:00,Trump out as President by July 31?
+0xf473c2e521258a81d44f16fd65e811de7bcb6646912561583969004b81c10ec1,politics,2652891.587706,2026-07-28 22:33:43+00:00,Israel x Iran ceasefire continues through July 25?
+0xca0329cd4392d91e39df0702949229573d2415ae4a37b0103d0c6e9d03b8dd44,politics,2455198.108303,2026-08-05 17:16:20+00:00,Will Abdul El-Sayed win the 2026 Michigan Democratic Primary?
+0x7e045734da5d2a0743da450cc5cff8e2c1e1298a9731f7fbadd7c13823c5c79c,politics,2332911.977586,2026-07-20 16:05:10+00:00,China x Philippines military clash before 2027?
+0x3953c85ab5e965cb5b3b4deaa2a5294daa6b1165ff83b586804c04a7abf51a13,politics,2265106.665031,2026-08-01 06:03:00+00:00,Iran full airspace closure by July 31?
+0xa592b90f0ef30b33674d773ac1618a84c7170a97f92df7e5cf507317ad5113a4,politics,2203741.84698601,2026-07-17 00:30:55+00:00,Strait of Hormuz traffic returns to normal by July 7?
+0x7b49b9bacb5f435bc10f3b100ff59e2fdd346f7f92a9001881bc9825a0af0f11,politics,1939140.87585599,2026-08-01 06:15:54+00:00,Will China invades Taiwan before GTA VI?
+0x136f4e242faeb42f66fa6baf4c192fbfa0b5788ed47a2bf1a3d3a2051b87715a,politics,1860330.909394,2026-07-13 16:31:58+00:00,Will the US announce a blockade on Iran by July 31?
+0x6a5589de888a72e9e1d711a323ceb1794c9135d4f4a2029fe3bb1cb6cad66e22,politics,1852280.067657,2026-08-05 03:04:24+00:00,Will Al Mina be the Republican nominee for Senate in Virginia?
+0x763a7f1e440693b54c56da02d338c2092053567dd865174387d06ee5612fdc9e,politics,1823984.930167,2026-07-20 14:48:37+00:00,Will Andy Burnham be the next Prime Minister of the United Kingdom in 2026?
+0x068b8f7779e1f0a778778cd4e4add33b6c5076fc7350c32f11785bae56c4cd7b,politics,1797449.26551,2026-07-20 13:13:13+00:00,Will Miguel Díaz-Canel be the next leader out before 2027?
+0x6169a5cf74516d65914ddf6b254c65d68dd2bfaab725c056d5db2ad65b9482c2,politics,1770056.380241,2026-07-16 06:05:56+00:00,Israel closes its airspace by July 15?
+0xb838caec0354e09985f2c228c54ba190cb284f390beda5ffd58d163ba00648ec,politics,1738166.733444,2026-08-01 06:15:29+00:00,"US x Iran diplomatic meeting by July 31, 2026?"
+0xe3c0572e4862d30067eefe3bbcd8730cf35f2e43160592187c0cac2f2666758d,politics,1687267.682285,2026-07-11 15:03:41+00:00,Will Lindsey Horvath win the 2026 Los Angeles mayoral election?
+0xeee4eed57180948422c259a91e74d8a6742c65878181ca9ca122975ed11d2b48,politics,1559549.940556,2026-07-16 06:04:56+00:00,"Will Samuel Alito announce his retirement by July 15, 2026?"
+0xc8aaa82e283d68aba57ce829af58ce6ed3d5e94e23e9395b50dd579b2c657708,politics,1491474.59468305,2026-07-20 13:22:12+00:00,Will Keir Starmer be the next leader out before 2027?
+0xa37edbac74383987e7b3c4e25360c223207b5f8ffdaaddea7e6e62ab2aa0d56a,politics,1483348.678034,2026-07-18 06:02:10+00:00,Will Iran announce withdrawal from MOU negotiations by July 17?
+0x0bde18e0a0220d1f97173850504a1ed4fa90ef2c6a7bc0932952790053ca0c0e,politics,1430894.62066,2026-08-05 17:15:23+00:00,Will Haley Stevens win the 2026 Michigan Democratic Primary?
+0x98f962ca4a21a47b73c8a914d08f224be31bc6dbdc609b3f0edd9654bbc802a1,politics,1393397.237345,2026-08-04 22:34:56+00:00,Israel x Iran ceasefire continues through August 1?
+0x7ca95f6c38e50e158279df39b2f30dbd005edc94ee64c6e4f50912e40bd16b5c,politics,1379106.482868,2026-07-20 14:49:36+00:00,Will Nigel Farage be the next Prime Minister of the United Kingdom in 2026?
+0x61dcae8107169382527c8dac1fcd0e214b4b4267b65d0e6fd4872736d373f360,politics,1357967.675925,2026-08-01 06:13:38+00:00,"US-Iran Final Nuclear Deal by July 31, 2026?"
+0xd2a472c051e1ab231a4feb40322ccdafccff5fe9e4a006381224e10aff0e83ce,tech_progress,1244192.371939,2026-07-31 21:36:42+00:00,Will Anthropic have the best AI model at the end of July 2026?
+0x91a0b4ff72ad76f01abf986e18aa8d226a5172760fffdc3687b78c580692bca2,politics,1235612.440774,2026-08-01 06:02:15+00:00,"Israel x Hezbollah permanent peace deal by July 31, 2026?"
+0x45bdbc00baf989a4b8a51c20ada82148e1e1a43a05ab8767f4fd145eae418d57,politics,1230522.496748,2026-07-20 13:19:10+00:00,Will Gustavo Petro be the next leader out before 2027?
+0xc11f41372087c4d934ae7adb869ff08272b2bcb3e242d4e628330353c130e480,politics,1218520.541687,2026-08-01 06:02:50+00:00,"Iran agrees to surrender enriched uranium stockpile by July 31, 2026?"
+0x360229ef7e200995eeedfab6fd63514c8a43fcee803e8ac6dbe17065bd024d60,politics,1144638.902222,2026-07-20 14:48:36+00:00,Will no next Prime Minister of the United Kingdom be appointed in 2026?
+0x2e47cff93eb647a0487879f781ec583f8849eeb397ff0ad5cb38f77ec916c8a7,politics,1143344.750184,2026-08-06 22:32:12+00:00,Israel x Iran ceasefire continues through August 3?
+0xf365e4c2d0ed67ffb8263cac97570e02664099fd25d1a8bd201e53dc883d86f1,politics,1141387.890955,2026-07-20 14:48:39+00:00,Will Rupert Lowe be the next Prime Minister of the United Kingdom in 2026?
+0x33c491023cecc6a42a70608427c2be37dfbe789ae1b08d8791f2450a3f9696f2,politics,1140801.176315,2026-07-29 22:33:56+00:00,Israel x Iran ceasefire continues through July 26?
+0x8b0e301fc552e953579c625ce9adb7409d1852d5bf4879efee849decc1c9dc91,politics,1106597.137362,2026-08-01 06:04:17+00:00,"US announces end of Iranian blockade by July 31, 2026?"
+0x151b13b0d75a282ea864a2835963c0164c03e8fa3064c4d44026e3af5f2ff8d4,politics,983202.501017,2026-08-01 06:14:53+00:00, Iran agrees to end enrichment of uranium by July 31?
+0xe955eda79ad9ac1e9c055edc23fb5134eb2ace68508645d261c4de8db921f8fa,politics,968145.292807002,2026-07-20 14:49:34+00:00,Will Angela Rayner be the next Prime Minister of the United Kingdom in 2026?
+0x325d2f917428a0d39ac7563770ec519208666b8c926091de1a1934d8570b64cd,politics,967848.744678999,2026-07-18 06:05:48.713194+00:00,"US x Iran diplomatic meeting by July 17, 2026?"
+0xeb9f5707eabf3c272097196b137d841fda958ec64aecff36283cc448a7e3e40b,politics,967771.909211,2026-07-18 00:44:31+00:00,Iran military action against a Gulf State on July 9?
+0x139ba0e7f931f09466c0fb27fc8ddb5e77ce9d1e2bdc953a5f22765bf779452f,politics,960210.463569,2026-08-01 06:04:36+00:00,"SCOTUS accepts sports event contract case by July 31, 2026?     "
+0x2cfbd8aabc3519021dc16ab0c7e0f42b0fdac191e64bcc3c42c2319c4c0117f3,politics,953890.496606,2026-08-05 17:16:23+00:00,Will Donavan McKinney be the Democratic Nominee for MI-13?
+0xed5356b5d6f3b0d1095e21d586214de01b438ccb8d0ae5c59b55647d8fc95e97,tech_progress,953318.528083,2026-07-31 18:08:44+00:00,Will OpenAI have the best AI model at the end of July 2026?
+0x35737d4e921a4cb088704e21751c78e282a6a2ae3559fbc2455275b0340d1e7f,politics,953283.708900993,2026-07-25 22:38:00+00:00,Israel x Iran ceasefire continues through July 22?
+0xfe6f1dad89e1ffad14c6429e2f50354d78bef4ea94b0444c9b8bb7ef24be7175,politics,943470.508801,2026-08-01 06:03:05+00:00,Will Trump pardon SBF by July 31?
+0x0de4c5e098c5101f7cce39d11dd3294873381b78c2794b6c6aea3142117f03a1,politics,937307.776987002,2026-07-20 14:48:39+00:00,Will Wes Streeting be the next Prime Minister of the United Kingdom in 2026?
+0xa61700026c9208cdfaf356fce8de01f1108855d45b27b0d79c0516562d23ee77,politics,872148.444041,2026-07-20 14:47:33+00:00,Will Darren Jones be the next Prime Minister of the United Kingdom in 2026?
+0x2f738e4c227b83c08c490dc6618164d31315a6740b9a5a98c392fc3160810957,politics,861734.573441,2026-08-07 22:37:10+00:00,Israel x Iran ceasefire continues through August 4?
+0x8a8e093b25d7909ae01e944e746a1dee88801224fcff001c1c890ca43e2a66e1,tech_progress,845873.393807,2026-07-31 18:08:00+00:00,Will Google have the best AI model at the end of July 2026?
+0x399b69600812f9997ee0dcac06c74c9351f230baa53765eacbc443a77bc520b9,politics,832328.11324,2026-08-05 17:16:24+00:00,Will Shri Thanedar be the Democratic Nominee for MI-13?
+0x5de3afac10b31162a24d1c3dd10cd823d9bbe2fd9aa6e734f07755d2f1cbbaa6,tech_progress,828014.325451,2026-07-31 18:02:32+00:00,Will xAI have the best AI model at the end of July 2026?
+0xc11e997578fa83b91b9a0838d90379960628d4834d887c6c5c427576834bc675,politics,825541.097292001,2026-07-20 14:46:30+00:00,Will Shabana Mahmood be the next Prime Minister of the United Kingdom in 2026?
+0x080f9a1940a57f74e1a418810add5ffeed367ba357f5d9e8b40226ed81a4806b,politics,821200.423945,2026-07-25 06:02:12+00:00,Israel closes its airspace by July 24?
+0xb3fbac28ca420448a4c4b18a1cb6ef4db17d099e5674f5461fe848397d669382,politics,801164.595939999,2026-07-20 14:44:21+00:00,Will Yvette Cooper be the next Prime Minister of the United Kingdom in 2026?
+0xe8320226abf954b7f252d4de969ddacf933a694ade8988834a457e8ce5649e5a,politics,793921.513536002,2026-07-20 14:45:25+00:00,Will David Lammy be the next Prime Minister of the United Kingdom in 2026?
+0xac550c316d635e7f2dc810de6d6afd531e254b3c9c7d56d32d14337e7c3979e4,politics,782907.173051,2026-07-29 20:01:59+00:00,Fed Rate Hike by July 2026 Meeting?
+0x3c9119a8f3be868a667b922c13f2370bb14cd61944a6b96388df41aa59238213,politics,777316.541789,2026-07-20 14:49:39+00:00,Will Rachel Reeves be the next Prime Minister of the United Kingdom in 2026?
+0xcaf0965a8fef59b1838a0357eb7d6a9d878ecd0b4dae1bd44e48c27f7aa69958,politics,772686.901455,2026-07-27 22:37:12+00:00,Israel x Iran ceasefire continues through July 24?
+0xb77f3959b1474d4a086199807c476947461ade64a1b19ce30646c91a78449891,politics,754247.070084,2026-07-20 14:44:19+00:00,Will Al Carns be the next Prime Minister of the United Kingdom in 2026?
+0x9e329c0e729c96b40014938bc0cb63c1637995c571c7ba39bab72028e92525da,politics,738263.173803,2026-07-20 14:45:28+00:00,Will Ed Miliband be the next Prime Minister of the United Kingdom in 2026?
+0x5fe50c3617f3a7385aaaa076897b60ca9312dfe67252b0581a688af31b7961ca,politics,725658.327528,2026-08-01 06:11:47+00:00,Will the US announce withdrawal from MOU negotiations by July 31?
+0x84f8b70331323c2fba97d7ceaa9a35fb645a0770d0dbff169d07f24f376766e9,politics,719820.686047,2026-08-01 06:15:27+00:00,Trump out as President before GTA VI?
+0xa5bd4b831f180564aef6a119e1f94a5d574344e25a546b7a1f14aec7cc6e2d83,politics,701563.408573002,2026-07-25 06:08:00+00:00,Will Iran announce withdrawal from MOU negotiations by July 24?
+0x0ea8005efbc460378340a2f28a6d97b0d1d9d9d7fba4d16f529b8a415dca77a2,tech_progress,696299.121165,2026-08-01 06:05:24+00:00,Will GPT-6 be released before GTA VI?
+0xf187c96c1972bff33fb19e543ae44c80f0e158db9d6e6e7d48242b1b83b6d1ae,politics,673295.148469003,2026-07-20 14:48:36+00:00,Will Kemi Badenoch be the next Prime Minister of the United Kingdom in 2026?
+0xc25fdba20f50cb53426b036127eeef2e4cbea27819d3ed463c274c2ca1caf6f5,tech_progress,673222.82288,2026-07-31 18:08:44+00:00,Will Meta have the best AI model at the end of July 2026?
+0xde7f3e59690358297db924786bb013fccb996c939b6723d6c5cd2bc7ba093a09,tech_progress,672999.650557,2026-07-31 18:08:00+00:00,Will Moonshot have the best AI model at the end of July 2026?
+0x62aa73d8a6f3b9984e7c9a58d688ca6f398c96e2b1558dfbb296df0868f8c4c8,politics,672129.214797,2026-07-28 18:32:56+00:00,"Will Trump meet with Netanyahu by July 31, 2026?"
+0xca9ce5a7e2f41eccfedf8c376b77e1f72d762e69142cdd54b5de41de30e918a2,politics,655491.421636,2026-08-01 06:04:47+00:00,US obtains Iranian enriched uranium by July 31? 
+0xe70c3428d7d39579c7357aacc1fa31687e0323f782e13b1733ddabdbc6b1e9a4,politics,648412.990192,2026-08-01 23:09:14+00:00,Israel x Iran ceasefire continues through July 29?
+0x74e5ba38a2cb8332c748ef8c74cadc36dc91f406a1a48870aca409c6449b03f5,politics,636348.440240002,2026-07-20 14:44:22+00:00,Will Lucy Powell be the next Prime Minister of the United Kingdom in 2026?
+0x1a8808d7a309a210b3e413331005c3d7e8cd27d2da4a4acd4ff04b4072d2ed81,politics,625598.009518,2026-08-01 06:02:20+00:00,"Israel x Iran permanent peace deal by July 31, 2026?"
+0x8e19827705b34f87e142d1112efbdbf8b66e07fcf523aef5deb08af99be057b1,politics,583582.894205998,2026-07-20 14:43:22+00:00,Will Ed Davey be the next Prime Minister of the United Kingdom in 2026?
+0x02507350fc2b81c3af36c659a805adbda9b0a81e63a27b29cb273cdd7dbc072e,politics,579139.644741,2026-07-29 20:11:59+00:00,Fed rate cut by July 2026 meeting?
+0x75dd98fa62a51db40b0349e5db1f6b5d0da7481287586752db91278a7822ef15,politics,569140.332096999,2026-07-16 06:05:56+00:00,Iran charges Hormuz fees by July 15?
+0xc5ee7755714c6ce1e5a0514dfe888ebe8df262972d5f0fff1fee4d00ba2c6df9,politics,553197.190426,2026-08-02 22:32:26+00:00,Israel x Iran ceasefire continues through July 30?
+0xeb146f8999b2c551557308401def23128ffdcfe7d4f7e560a44e012e58b4afdb,tech_progress,547925.377058,2026-07-31 18:02:32+00:00,Will DeepSeek have the best AI model at the end of July 2026?
+0xb9a254366a32ce3b274363d9dad3cc45c96127a62c1309cb47d50f3d39243bac,politics,538967.128303,2026-07-22 08:15:12+00:00,US x Iran Effective Ceasefire by July 18?
+0x0f5b0d1fe439c5562ce6e46a08e4f51b758ca0059fb338bb3eb9bb6ee5df5956,politics,538713.592783,2026-07-30 22:59:15+00:00,Israel x Iran ceasefire continues through July 27?
+0x5e0190c0160f075a95fd5034b1d97d2245ef0c1ccb725fcbbadfc54db2ac8028,politics,530543.971571,2026-07-30 00:31:12+00:00,US announces halt in Iran offensive operations by August 31?
+0xff3eade4aeb721d37d4ba7c7a924eb949df2a0449488709eb1825233cc49e7b1,politics,529115.274877,2026-08-04 21:12:27+00:00,0 ships transit Hormuz on any date by July 31?
+0x6c58bfcdfd03d3aeb4f973dfe8b70f88d8e9bd630a421222682efb2cc0f05fb0,politics,525005.607688,2026-08-07 09:37:27+00:00,"Will 30 ships transit the Strait of Hormuz on any day by July 31, 2026?"
+0xcc88b1c476a687f4d21abfd17f8ea957b58f2d597542f8bb2351a90fe50dc64d,politics,522759.600897999,2026-07-11 15:04:46+00:00,Will Rae Huang win the 2026 Los Angeles mayoral election?
+0x78322c43b6c76c3f29208ae75bf81d455c3b3b803c891a8945e25fe4376a3a8e,tech_progress,507087.445279,2026-07-24 19:17:30+00:00,"Will the next Claude Opus model be released by July 24, 2026?"
+0x385fb3a0c0c020e9f1c6746a95aabb449ce6465c2917cf607759b52c06934e3d,politics,503482.495866,2026-07-25 06:02:12+00:00,Iran full airspace closure by July 24?
+0x6b4b89bb3bfeadcacfd1c256e75dc01e41589c4427387c7114ae6508fbc0e02b,politics,502272.692076001,2026-07-20 14:43:22+00:00,Will Robert Jenrick be the next Prime Minister of the United Kingdom in 2026?

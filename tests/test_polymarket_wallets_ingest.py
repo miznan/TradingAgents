@@ -13,6 +13,7 @@ import os
 
 import pytest
 
+from tradingagents.dataflows.errors import VendorError
 from tradingagents.polymarket_wallets.ingest_trades import (
     IngestError,
     IngestWindow,
@@ -96,8 +97,10 @@ class FakeStore:
     def commit_bisection(self, window: IngestWindow, rows: list[dict], mid: int) -> None:
         self._insert_rows(rows)
         self._windows[window.id]["status"] = "superseded"
+        # start/end are inclusive on both ends (verified against the live
+        # API) -- +1 on the right child avoids re-fetching mid's trades twice.
         self.enqueue(window.scope, window.window_start, mid)
-        self.enqueue(window.scope, mid, window.window_end)
+        self.enqueue(window.scope, mid + 1, window.window_end)
 
     def status_of(self, window_id: int) -> str:
         return self._windows[window_id]["status"]
@@ -185,11 +188,46 @@ class TestProcessWindow:
         # The page that triggered the cap still got its rows committed.
         assert len(store.trades) == 4
 
-        children = [w for w in store._windows.values() if w["window"].window_start in (0, 50) and w["window"].id != window.id]
+        children = [w for w in store._windows.values() if w["window"].id != window.id]
         assert len(children) == 2
         starts_ends = sorted((c["window"].window_start, c["window"].window_end) for c in children)
-        assert starts_ends == [(0, 50), (50, 100)]
+        # Non-overlapping: right child starts at mid+1, not mid.
+        assert starts_ends == [(0, 50), (51, 100)]
         assert all(c["status"] == "pending" for c in children)
+
+    def test_bisection_does_not_duplicate_trade_at_the_boundary_second(self):
+        # Regression test for a real bug: the live API returns start/end
+        # inclusive on BOTH ends, so a trade timestamped exactly at the
+        # bisection midpoint would be returned by both children if the
+        # right child's start were `mid` instead of `mid + 1`. Simulate
+        # that inclusive-inclusive behavior here and prove no duplicate
+        # lands in the store.
+        store = FakeStore()
+        store.enqueue("trades", 0, 100)
+        window = store.claim_next_window("trades")
+        boundary_row = _row(tx="0xboundary", price="0.5", ts=50)  # sits exactly at mid=50
+
+        def fetch(start, end, limit, offset):
+            # Only the original parent window (the full [0, 100] range) gets
+            # the cap-triggering full page; child windows are narrower and
+            # fall through to the boundary check below.
+            if (start, end) == (0, 100) and offset == 0:
+                return [_row(price="0"), _row(price="1")]
+            # Any window whose [start, end] range includes ts=50 returns the
+            # boundary trade (inclusive-inclusive, as the real API does) --
+            # exercises both children if they overlap.
+            if start <= 50 <= end:
+                return [boundary_row]
+            return []
+
+        process_window(store, window, fetch_fn=fetch, page_size=2, offset_cap=3)
+        # Drain the two bisected children.
+        for _ in range(2):
+            child = store.claim_next_window("trades")
+            process_window(store, child, fetch_fn=fetch, page_size=2, offset_cap=3)
+
+        boundary_rows = [t for t in store.trades if t["transactionHash"] == "0xboundary"]
+        assert len(boundary_rows) == 1
 
     def test_window_too_narrow_to_bisect_raises_and_marks_failed(self):
         store = FakeStore()
@@ -201,6 +239,40 @@ class TestProcessWindow:
 
         with pytest.raises(IngestError):
             process_window(store, window, fetch_fn=fetch, page_size=2, offset_cap=5)
+
+        assert store.status_of(window.id) == "failed"
+
+    def test_transient_fetch_error_retries_then_succeeds(self):
+        # The exact bug this guards against: a live 408 timeout hit the very
+        # first market of a real ingestion run with zero retry, killing it.
+        store = FakeStore()
+        store.enqueue("trades", 0, 100)
+        window = store.claim_next_window("trades")
+        calls = {"n": 0}
+        sleeps = []
+
+        def fetch(start, end, limit, offset):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise VendorError("408 Request Timeout")
+            return [_row(price="0")]  # short page -> done
+
+        process_window(store, window, fetch_fn=fetch, page_size=2, offset_cap=1000, sleep_fn=sleeps.append)
+
+        assert store.status_of(window.id) == "done"
+        assert calls["n"] == 3
+        assert sleeps == [2, 4]
+
+    def test_exhausting_retries_marks_window_failed(self):
+        store = FakeStore()
+        store.enqueue("trades", 0, 100)
+        window = store.claim_next_window("trades")
+
+        def fetch(start, end, limit, offset):
+            raise VendorError("408 Request Timeout")
+
+        with pytest.raises(IngestError):
+            process_window(store, window, fetch_fn=fetch, page_size=2, offset_cap=1000, sleep_fn=lambda _: None)
 
         assert store.status_of(window.id) == "failed"
 

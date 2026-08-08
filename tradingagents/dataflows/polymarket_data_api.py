@@ -34,12 +34,21 @@ TRADES_PAGE_SIZE = 500
 TRADES_OFFSET_CAP = 10000
 
 
-def fetch_trades(start: int, end: int, limit: int = TRADES_PAGE_SIZE, offset: int = 0) -> list[dict]:
+def fetch_trades(
+    start: int, end: int, limit: int = TRADES_PAGE_SIZE, offset: int = 0, market: str | None = None
+) -> list[dict]:
     """Fetch one page of trades in the ``[start, end)`` epoch-second window.
 
     ``takerOnly=false`` is passed explicitly: the API defaults to
     ``takerOnly=true``, which would silently drop every maker-side fill and
     undercount market-maker wallets in the leaderboard.
+
+    ``market``, when set, scopes to a single condition ID (or comma-separated
+    list, per the API) instead of every trade platform-wide in the window --
+    this is how a market-selected ingestion (vs. a raw calendar backfill)
+    stays scoped to the markets actually chosen, via ``functools.partial``
+    binding this kwarg per market rather than a signature change to the
+    generic window-bisection logic in ``ingest_trades.py``.
     """
     params = {
         "start": start,
@@ -48,6 +57,8 @@ def fetch_trades(start: int, end: int, limit: int = TRADES_PAGE_SIZE, offset: in
         "offset": offset,
         "takerOnly": "false",
     }
+    if market:
+        params["market"] = market
     response = requests.get(f"{DATA_API_BASE}/trades", params=params, timeout=REQUEST_TIMEOUT)
     if response.status_code == 429:
         raise VendorRateLimitError(f"Polymarket Data API rate-limited /trades (offset={offset})")

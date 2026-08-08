@@ -160,12 +160,17 @@ class PostgresTradeWindowStore:
                 "UPDATE polymarket_ingest_windows SET status = 'superseded', updated_at = now() WHERE id = %s",
                 (window.id,),
             )
+            # Polymarket's start/end are inclusive on BOTH ends (verified
+            # directly: [t-1, t] and [t, t+1] both return every trade at
+            # exactly t) -- children sharing `mid` on both sides would
+            # re-fetch and duplicate that entire second's trades. +1 on the
+            # right child's start avoids it.
             cur.execute(
                 """
                 INSERT INTO polymarket_ingest_windows (scope, window_start, window_end)
                 VALUES (%s, %s, %s), (%s, %s, %s)
                 """,
-                (window.scope, window.window_start, mid, window.scope, mid, window.window_end),
+                (window.scope, window.window_start, mid, window.scope, mid + 1, window.window_end),
             )
         self._conn.commit()
 
@@ -191,3 +196,100 @@ class PostgresTradeWindowStore:
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid only
         return f"PostgresTradeWindowStore({self._conn!r})"
+
+
+class PostgresMarketStore:
+    """Backs ``market_inventory.crawl_resolved_markets`` and
+    ``resolve_outcomes.resolve_pending``.
+    """
+
+    def __init__(self, conn: psycopg.Connection):
+        self._conn = conn
+
+    def upsert_markets(self, rows: list[dict]) -> None:
+        if not rows:
+            return
+        with self._conn.cursor() as cur:
+            cur.executemany(
+                """
+                INSERT INTO polymarket_markets (
+                    condition_id, gamma_id, question, slug, event_slug, category,
+                    created_at, end_date, closed_time, closed, volume_num, liquidity_num,
+                    uma_resolution_status_raw, outcome_prices_raw, outcomes_raw
+                )
+                VALUES (
+                    %(condition_id)s, %(gamma_id)s, %(question)s, %(slug)s, %(event_slug)s, %(category)s,
+                    %(created_at)s, %(end_date)s, %(closed_time)s, %(closed)s, %(volume_num)s, %(liquidity_num)s,
+                    %(uma_resolution_status_raw)s, %(outcome_prices_raw)s, %(outcomes_raw)s
+                )
+                ON CONFLICT (condition_id) DO UPDATE SET
+                    gamma_id = EXCLUDED.gamma_id,
+                    question = EXCLUDED.question,
+                    slug = EXCLUDED.slug,
+                    event_slug = EXCLUDED.event_slug,
+                    category = EXCLUDED.category,
+                    created_at = EXCLUDED.created_at,
+                    end_date = EXCLUDED.end_date,
+                    closed_time = EXCLUDED.closed_time,
+                    closed = EXCLUDED.closed,
+                    volume_num = EXCLUDED.volume_num,
+                    liquidity_num = EXCLUDED.liquidity_num,
+                    uma_resolution_status_raw = EXCLUDED.uma_resolution_status_raw,
+                    outcome_prices_raw = EXCLUDED.outcome_prices_raw,
+                    outcomes_raw = EXCLUDED.outcomes_raw,
+                    last_synced_at = now()
+                """,
+                [{**row, "outcome_prices_raw": _to_jsonb(row["outcome_prices_raw"]),
+                  "outcomes_raw": _to_jsonb(row["outcomes_raw"])} for row in rows],
+            )
+        self._conn.commit()
+
+    def iter_unclassified(self, batch_size: int) -> list[dict]:
+        with self._conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT condition_id, closed, uma_resolution_status_raw, outcome_prices_raw
+                FROM polymarket_markets
+                WHERE closed = true AND resolution_status = 'UNRESOLVED'
+                LIMIT %s
+                """,
+                (batch_size,),
+            )
+            rows = cur.fetchall()
+        self._conn.commit()
+        return [
+            {
+                "condition_id": condition_id,
+                "closed": closed,
+                "uma_resolution_status_raw": uma_status,
+                "outcome_prices_raw": prices,
+            }
+            for condition_id, closed, uma_status, prices in rows
+        ]
+
+    def apply_classifications(self, updates: list[tuple[str, str, int | None]]) -> None:
+        if not updates:
+            return
+        with self._conn.cursor() as cur:
+            cur.executemany(
+                """
+                UPDATE polymarket_markets
+                SET resolution_status = %s, winning_outcome_index = %s, resolved_at = now()
+                WHERE condition_id = %s
+                """,
+                [(status, idx, condition_id) for condition_id, status, idx in updates],
+            )
+        self._conn.commit()
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid only
+        return f"PostgresMarketStore({self._conn!r})"
+
+
+def _to_jsonb(value):
+    import json
+
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return value  # already a JSON-encoded string, as Gamma sends it
+    return json.dumps(value)

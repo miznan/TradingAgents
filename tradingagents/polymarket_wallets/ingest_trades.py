@@ -3,9 +3,17 @@
 Cursor design
 -------------
 The Data API's ``/trades`` endpoint has no cursor token: pagination is
-``offset``-based within a ``[start, end)`` epoch-second window, and offset is
+``offset``-based within a ``start``/``end`` epoch-second window, and offset is
 capped at ``TRADES_OFFSET_CAP`` (10000) per window — a busy window (e.g. an
 election night) can contain more trades than that cap allows to page through.
+``start``/``end`` are inclusive on BOTH ends -- verified directly against the
+live API (a ``[t-1, t]`` window and a ``[t, t+1]`` window both return every
+trade timestamped exactly ``t``), not the half-open ``[start, end)`` this
+module assumed for its first working version. That assumption produced a
+real, silent ~3x duplication in a live ingestion run before it was caught:
+every bisection re-fetched the boundary second's trades in both children,
+compounding at every recursion level for busy markets. Bisection children
+are ``[start, mid]`` and ``[mid + 1, end]`` -- see ``commit_bisection``.
 
 Rather than truncate busy periods, a window that is about to hit the cap is
 *bisected* into two halves at its temporal midpoint, and each half re-enters
@@ -69,15 +77,16 @@ solving this, or a re-run will duplicate every ordinary row it touches.
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass
 from typing import Protocol
 
-from tradingagents.dataflows.errors import VendorRateLimitError
 from tradingagents.dataflows.polymarket_data_api import (
     TRADES_OFFSET_CAP,
     TRADES_PAGE_SIZE,
     fetch_trades,
 )
+from tradingagents.dataflows.retry import fetch_with_retry
 
 logger = logging.getLogger(__name__)
 
@@ -177,20 +186,24 @@ def process_window(
     fetch_fn=fetch_trades,
     page_size: int = TRADES_PAGE_SIZE,
     offset_cap: int = TRADES_OFFSET_CAP,
+    sleep_fn=time.sleep,
 ) -> None:
-    """Page through one window until it's exhausted, bisected, or failed."""
+    """Page through one window until it's exhausted, bisected, or failed.
+
+    Transient fetch failures (rate limits, 5xx, timeouts) are retried with
+    exponential backoff (see ``dataflows/retry.py``) -- a live 408 on the
+    very first market of a real ingestion run hit this with zero retry
+    before the fix, killing the whole run over one flaky request.
+    """
     while True:
         try:
-            page = fetch_fn(
+            page = fetch_with_retry(
+                fetch_fn, sleep_fn=sleep_fn,
                 start=window.window_start,
                 end=window.window_end,
                 limit=page_size,
                 offset=window.next_offset,
             )
-        except VendorRateLimitError:
-            # Caller (run_backfill) is responsible for backoff/retry pacing;
-            # re-raise so it isn't silently swallowed into "done".
-            raise
         except Exception as e:  # noqa: BLE001 - convert to a stored failure
             store.mark_failed(window, str(e))
             raise IngestError(f"window {window.id} failed: {e}") from e
@@ -246,6 +259,7 @@ def run_backfill(
     fetch_fn=fetch_trades,
     page_size: int = TRADES_PAGE_SIZE,
     offset_cap: int = TRADES_OFFSET_CAP,
+    sleep_fn=time.sleep,
 ) -> int:
     """Process every pending/resumable window for ``scope`` until none remain.
 
@@ -257,5 +271,5 @@ def run_backfill(
         window = store.claim_next_window(scope)
         if window is None:
             return processed
-        process_window(store, window, fetch_fn=fetch_fn, page_size=page_size, offset_cap=offset_cap)
+        process_window(store, window, fetch_fn=fetch_fn, page_size=page_size, offset_cap=offset_cap, sleep_fn=sleep_fn)
         processed += 1

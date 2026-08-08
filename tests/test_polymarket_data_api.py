@@ -44,6 +44,22 @@ class TestFetchTrades(TestCase):
         self.assertEqual(params["offset"], 0)
 
     @mock.patch.object(polymarket_data_api.requests, "get")
+    def test_market_param_included_when_set(self, mock_get):
+        mock_get.return_value = _response(200, [])
+
+        polymarket_data_api.fetch_trades(start=0, end=100, market="0xabc")
+
+        self.assertEqual(mock_get.call_args.kwargs["params"]["market"], "0xabc")
+
+    @mock.patch.object(polymarket_data_api.requests, "get")
+    def test_market_param_omitted_when_none(self, mock_get):
+        mock_get.return_value = _response(200, [])
+
+        polymarket_data_api.fetch_trades(start=0, end=100)
+
+        self.assertNotIn("market", mock_get.call_args.kwargs["params"])
+
+    @mock.patch.object(polymarket_data_api.requests, "get")
     def test_429_raises_vendor_rate_limit_error(self, mock_get):
         mock_get.return_value = _response(429)
 

@@ -1,0 +1,6 @@
+polymarket_markets: 1095382
+polymarket_trades: 4018611
+polymarket_ingest_windows: 633
+polymarket_event_correlation: 965
+polymarket_market_selection: 1
+polymarket_wallet_stats: 0
